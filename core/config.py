@@ -183,20 +183,6 @@ DEFAULT_SETTINGS = {
     "blocker_rules": [],
     "blocker_allowlist": [],
 
-    # NSFW-Modus. Aus, und damit fehlt der Reiter „NSFW-Galerie" in der
-    # Seitenleiste komplett — wer die App vorführt, soll ihn nicht erklären
-    # müssen. Der Pfad zeigt auf den Ordner mit den Galerie-Unterordnern;
-    # die Link-Ablage (todos.json) wird daneben erwartet.
-    "nsfw_mode": False,
-    "nsfw_gallery_pfad": "",
-    # Der Port, auf dem die Galerie zuletzt lief. Er muss über Neustarts
-    # gleich bleiben, weil `localStorage` an der Herkunft hängt: mit einem
-    # neuen Port wäre die Seite für Chromium eine andere, und der
-    # „Panic"-Schalter stünde bei jedem Start wieder auf Anfang. 0 heisst
-    # „noch keiner" — dann sucht das Betriebssystem einen und er wird hier
-    # vermerkt.
-    "nsfw_port": 0,
-
     # Browser
     "search_engine": "duckduckgo",
     "browser_home": "",

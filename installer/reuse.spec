@@ -18,10 +18,6 @@ datas = [
     # Beispiel-Userscript und Kurzdoku mitliefern
     (str(PROJECT / "extensions"), "extensions"),
     (str(PROJECT / "README.md"), "."),
-    # Oberfläche der NSFW-Galerie. Reine Web-Dateien, die der lokale Server
-    # aus `core/nsfw_server.py` ausliefert — PyInstaller sieht sie in keinem
-    # Import, sie müssen deshalb ausdrücklich hier stehen.
-    (str(PROJECT / "nsfw_web"), "nsfw_web"),
 ]
 datas += collect_data_files("PySide6", includes=["**/qt.conf"])
 

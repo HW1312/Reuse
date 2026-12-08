@@ -43,7 +43,6 @@ from .leads_page import LeadsPage
 from .log_window import LogWindow
 from .mcp_page import McpPage
 from .media_page import MediaPage
-from .nsfw_gallery_page import NsfwGalleryPage
 from .proxy_window import ProxyWindow
 from .rahmen import Griffleiste, RahmenlosMixin
 from .settings_page import SettingsPage
@@ -68,10 +67,6 @@ PAGES = [
     ("leads", "Leads", "briefcase", "Firmen mit Telefon, E-Mail und Adresse recherchieren"),
     ("browser", "Browser", "globe", "Eingebauter Browser — alles bleibt in der App"),
     ("mcp", "MCP", "plug", "Claude Code und andere MCP-Clients an diese App anbinden"),
-    # Nur da, solange der NSFW-Modus in den Einstellungen an ist — der Knopf
-    # wird sonst versteckt (siehe `_nsfw_knopf_nachziehen`).
-    ("nsfw", "NSFW-Galerie", "eye-off",
-     "Ordner, Medien und Link-Ablage aus der eigenen Sammlung"),
 ]
 
 # Stehen unten in der Seitenleiste, sind aber genauso Seiten: als modale
@@ -179,7 +174,6 @@ class MainWindow(RahmenlosMixin, QMainWindow):
         self._apply_extension_settings()
         self._apply_browser_settings()
         self._set_sidebar_collapsed(bool(self.settings.get("sidebar_collapsed", False)))
-        self._nsfw_knopf_nachziehen()
         self.refresh_search_history()
         if self.settings.get("show_log_window", False):
             self._show_log_window()
@@ -266,7 +260,6 @@ class MainWindow(RahmenlosMixin, QMainWindow):
         self._browser_frame_layout = bfl
 
         self.mcp_page = McpPage(self)
-        self.nsfw_page = NsfwGalleryPage(self)
 
         self.browser_data_page = BrowserDataPage(self, self.history, self.downloads,
                                                  shared_profile())
@@ -287,7 +280,6 @@ class MainWindow(RahmenlosMixin, QMainWindow):
         self.stack.addWidget(self.leads_page)
         self.stack.addWidget(browser_frame)
         self.stack.addWidget(self.mcp_page)
-        self.stack.addWidget(self.nsfw_page)
         self.stack.addWidget(self.info_page)
         self.stack.addWidget(self.settings_page)
         self.stack.addWidget(self.browser_data_page)
@@ -590,23 +582,8 @@ class MainWindow(RahmenlosMixin, QMainWindow):
                     reiter.setCurrentIndex(i)
                     break
 
-    def _nsfw_an(self):
-        return bool(self.settings.get("nsfw_mode", False))
-
-    def _nsfw_knopf_nachziehen(self):
-        """Den Galerie-Knopf am NSFW-Modus ausrichten.
-
-        Nicht bloss ausgegraut, sondern weg: wer die App jemandem zeigt, soll
-        nicht erklären müssen, was der abgeblendete Reiter dort wäre.
-        """
-        knopf = self.nav_buttons.get("nsfw")
-        if knopf is not None:
-            knopf.setVisible(self._nsfw_an())
-
     def switch_page(self, key):
-        # Über das Tastenkürzel oder einen gemerkten Zustand könnte die Seite
-        # sonst auch ohne ihren Knopf erreichbar bleiben.
-        if key == "nsfw" and not self._nsfw_an():
+        if key not in SEITEN_INDEX:
             key = "media"
         if self.current_page == "media" and key != "media":
             self.media_page.pause_media()   # kein Videoton aus einer unsichtbaren Seite
@@ -625,9 +602,6 @@ class MainWindow(RahmenlosMixin, QMainWindow):
             self.browser_data_page.reload()
         elif key == "diagnose":
             self.diagnose_page.reload()
-        elif key == "nsfw":
-            # Server und Webansicht entstehen hier — beim ersten Öffnen.
-            self.nsfw_page.activate()
 
         meta = next(p for p in ALLE_PAGES if p[0] == key)
         self.lbl_page_title.setText(meta[1])
@@ -1065,16 +1039,6 @@ class MainWindow(RahmenlosMixin, QMainWindow):
             self._set_sidebar_collapsed(collapsed)
         self.aufnahmeschutz_anwenden()
 
-        self._nsfw_knopf_nachziehen()
-        if self._nsfw_an():
-            self.nsfw_page.on_settings_changed(settings)
-        else:
-            # Abgeschaltet heisst abgeschaltet: kein Server, der weiterhin
-            # Galeriedateien ausliefert, und keine offene Seite mit Bildern.
-            self.nsfw_page.shutdown()
-            if self.current_page == "nsfw":
-                self.switch_page("media")
-
         # Eine geänderte Gewichtung soll die angezeigte Liste sofort neu
         # sortieren — nachrechnen kostet keinen Abruf.
         self.leads_page.on_settings_saved(settings)
@@ -1099,8 +1063,6 @@ class MainWindow(RahmenlosMixin, QMainWindow):
         sc("Ctrl+2", lambda: self.switch_page("leads"))
         sc("Ctrl+3", lambda: self.switch_page("browser"))
         sc("Ctrl+4", lambda: self.switch_page("mcp"))
-        # Führt bei ausgeschaltetem NSFW-Modus auf „Medien" — siehe switch_page.
-        sc("Ctrl+5", lambda: self.switch_page("nsfw"))
         sc("Ctrl+,", self.open_settings)
         sc("Ctrl+B", self.toggle_sidebar)
         sc("Ctrl+P", self.open_proxy_window)
@@ -1247,7 +1209,6 @@ class MainWindow(RahmenlosMixin, QMainWindow):
         try:
             self.media_page.shutdown()
             self.mcp_page.shutdown()
-            self.nsfw_page.shutdown()
             self.leads_page.shutdown()
             self.browser.shutdown()
         except Exception:

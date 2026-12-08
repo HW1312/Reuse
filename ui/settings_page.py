@@ -39,7 +39,6 @@ from PySide6.QtWidgets import (
 from core import DEFAULT_BLACKLIST, DEFAULT_SETTINGS, parse_filter_names, save_settings
 from core import lead_providers, tempo, lead_score
 from core.media_scraper import ist_blockiert
-from core.nsfw_server import standard_galerie_pfad
 
 from . import aufnahmeschutz
 from core.media_scraper import (PROFIL_SCHLUESSEL, SEITEN_SCHLUESSEL, TIEFE_UNBEGRENZT,
@@ -114,10 +113,6 @@ class SettingsPage(QWidget):
         self.tabs.addTab(self._reiter([self.helfer_karte]), "Helfer")
         self.tabs.addTab(self._reiter([self._card_appearance(), self._card_stream_proof()]),
                          "Erscheinungsbild")
-        # Eigener Reiter statt einer Karte unter „Erscheinungsbild": ein
-        # Schalter, der einen ganzen Bereich der App ein- und ausblendet,
-        # gehört nicht zwischen Farbschema und Fenstertitel.
-        self.tabs.addTab(self._reiter([self._card_nsfw()]), "NSFW")
         root.addWidget(self.tabs, 1)
 
         buttons = hbox(spacing=SP_2)
@@ -850,70 +845,6 @@ class SettingsPage(QWidget):
                            role="hint", wrap=True))
         return card
 
-    def _card_nsfw(self):
-        card = Card("NSFW-Galerie", padding=SP_4, spacing=SP_3)
-        card.add(Label(
-            "Blendet den Reiter „NSFW-Galerie“ in der Seitenleiste ein: Ordner, "
-            "Medien und Link-Ablage aus einer eigenen Sammlung auf dieser Platte. "
-            "Alles läuft örtlich — die Galerie wird von der App selbst "
-            "ausgeliefert, ausschliesslich auf 127.0.0.1, und nichts davon geht "
-            "ins Netz. Ist der Schalter aus, gibt es weder den Reiter noch einen "
-            "laufenden Server.", role="hint", wrap=True))
-
-        self.chk_nsfw = QCheckBox("NSFW-Modus aktivieren")
-        card.add(self.chk_nsfw)
-
-        card.add(divider())
-
-        pfad_zeile = hbox(spacing=SP_2)
-        self.txt_nsfw_pfad = QLineEdit()
-        self.txt_nsfw_pfad.setPlaceholderText(r"z. B. D:\Sammlung\Galleries")
-        pfad_zeile.addWidget(self.txt_nsfw_pfad, 1)
-        pfad_zeile.addWidget(Button("Durchsuchen …", "folder",
-                                    on_click=self._nsfw_pfad_waehlen))
-        card.add(Label("Galerieordner"))
-        card.add(Label(
-            "Der Ordner, in dem die einzelnen Galerien als Unterordner liegen. "
-            "Die Link-Ablage (todos.json) wird direkt daneben erwartet und dort "
-            "angelegt, falls sie fehlt.", role="hint", wrap=True))
-        card.add_layout(pfad_zeile)
-
-        self.lbl_nsfw_pfad = Label("", role="hint", wrap=True)
-        card.add(self.lbl_nsfw_pfad)
-        self.txt_nsfw_pfad.textChanged.connect(self._nsfw_pfad_pruefen)
-        self.chk_nsfw.toggled.connect(self._nsfw_felder_nachziehen)
-        return card
-
-    def _nsfw_felder_nachziehen(self, an):
-        self.txt_nsfw_pfad.setEnabled(an)
-        self._nsfw_pfad_pruefen()
-
-    def _nsfw_pfad_waehlen(self):
-        from PySide6.QtWidgets import QFileDialog
-
-        start = self.txt_nsfw_pfad.text().strip() or str(Path.home())
-        ordner = QFileDialog.getExistingDirectory(self, "Galerieordner wählen", start)
-        if ordner:
-            self.txt_nsfw_pfad.setText(str(Path(ordner)))
-
-    def _nsfw_pfad_pruefen(self):
-        """Sofort sagen, ob der Pfad taugt — nicht erst beim Öffnen des Reiters."""
-        pfad = self.txt_nsfw_pfad.text().strip()
-        if not self.chk_nsfw.isChecked():
-            self.lbl_nsfw_pfad.setText("")
-            return
-        if not pfad:
-            self.lbl_nsfw_pfad.setText("Noch kein Ordner gewählt — der Reiter bleibt leer.")
-            return
-        ordner = Path(pfad)
-        if not ordner.is_dir():
-            self.lbl_nsfw_pfad.setText("Diesen Ordner gibt es nicht.")
-            return
-        anzahl = sum(1 for e in ordner.iterdir() if e.is_dir())
-        self.lbl_nsfw_pfad.setText(
-            f"{anzahl} Galerie{'n' if anzahl != 1 else ''} gefunden."
-            if anzahl else "Ordner gefunden, aber noch ohne Galerien darin.")
-
     def _card_blacklist(self):
         card = Card("Blacklist", padding=SP_4, spacing=SP_3)
         card.add(Label("Platzhalter erlaubt, z. B. *google-analytics.com* oder *logo.svg*. "
@@ -1015,12 +946,6 @@ class SettingsPage(QWidget):
         self._profile_zeigen(s)
         # Das Nachsehen ruft beide Programme auf und läuft deshalb in einem
         # eigenen Faden — hier wird nur angestossen.
-        nsfw_an = bool(s.get("nsfw_mode", False))
-        self.chk_nsfw.setChecked(nsfw_an)
-        # Beim ersten Mal den Ordner des Ursprungsprojekts vorschlagen, sofern
-        # es ihn gibt — sonst müsste man ihn von Hand zusammensuchen.
-        self.txt_nsfw_pfad.setText(s.get("nsfw_gallery_pfad") or standard_galerie_pfad())
-        self._nsfw_felder_nachziehen(nsfw_an)
 
         self.helfer_karte.auffrischen()
         self._load_leads(s)
@@ -1114,9 +1039,6 @@ class SettingsPage(QWidget):
                                      if chk.isChecked()]
         s["stream_proof_tarnung"] = self.chk_sp_tarnung.isChecked()
         s["stream_proof_tarnname"] = self.txt_sp_tarnname.text().strip()
-
-        s["nsfw_mode"] = self.chk_nsfw.isChecked()
-        s["nsfw_gallery_pfad"] = self.txt_nsfw_pfad.text().strip()
 
         self._save_leads(s)
         # Den Zielordner nimmt die Medien-Seite auf; diese Seite hält nur eine

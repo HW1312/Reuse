@@ -210,11 +210,9 @@ class InfoPage(QWidget):
         super().__init__(parent)
         self.ctx = ctx
         self._colors = None
-        # Vorbelegt aus den Einstellungen: wer den NSFW-Modus dort anhat, will
-        # die Seiten hier nicht bei jedem Start erneut freischalten. Der
-        # Schalter bleibt trotzdem für diese Sitzung frei bedienbar und
-        # schreibt nichts zurück.
-        self._nsfw_zeigen = bool(ctx.settings.get("nsfw_mode", False))
+        # Seiten mit nicht jugendfreiem Inhalt sind zunächst ausgeblendet; der
+        # Schalter gilt für diese Sitzung und schreibt nichts zurück.
+        self._nsfw_zeigen = False
         self._suchtext = ""
 
         # Kein eigener Titel: den zeigt schon die Kopfzeile des Fensters,
