@@ -24,7 +24,7 @@ class LocalChProvider(Provider):
     rang = 10
     seiten = 6
     detail_muster = re.compile(r"/de/[dq]/")
-    beschreibung = "Das grösste Schweizer Branchenverzeichnis. Liefert Adresse, Telefon und Bewertung."
+    beschreibung = "The largest Swiss business directory. Provides address, phone and rating."
 
     def bewertung(self, card):
         # local.ch rendert „5 (5)" in ein aria-label — eigener Leser.
@@ -76,7 +76,7 @@ class SearchChProvider(Provider):
     name = "search.ch"
     laender = ("CH",)
     rang = 20
-    beschreibung = "Schweizer Telefonbuch. Ergänzt local.ch um Einträge ohne Branchenbucheintrag."
+    beschreibung = "Swiss phone book. Adds entries to local.ch that have no business directory listing."
 
     def suche(self, auftrag):
         seiten = max(1, min(9, (auftrag.sammler.rest() + 9) // 10))
@@ -87,7 +87,7 @@ class SearchChProvider(Provider):
             return
 
         eintraege = soup.find_all(class_="tel-resultentry")
-        auftrag.log(f"search.ch: {len(eintraege)} Einträge auf {seiten} Seiten", "info")
+        auftrag.log(f"search.ch: {len(eintraege)} entries on {seiten} pages", "info")
         for eintrag in eintraege:
             if auftrag.stop or auftrag.sammler.voll():
                 return

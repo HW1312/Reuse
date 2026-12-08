@@ -37,7 +37,7 @@ class LogWindow(RahmenlosMixin, QWidget):
             flags |= Qt.WindowStaysOnTopHint
         super().__init__(parent, flags)
         self.setObjectName("logWindow")
-        self.setWindowTitle("Protokoll — Reuse")
+        self.setWindowTitle("Log — Reuse")
         self.resize(820, 440)
         self.setMinimumSize(420, 220)
 
@@ -56,20 +56,20 @@ class LogWindow(RahmenlosMixin, QWidget):
     def _build_head(self, on_top, stream_proof):
         kopf = Griffleiste("logHeader", parent=self)
         head = hbox(kopf, spacing=SP_2)
-        head.addWidget(Label("Protokoll", role="cardTitle"))
-        self.lbl_count = Label("0 Zeilen", role="hint")
+        head.addWidget(Label("Log", role="cardTitle"))
+        self.lbl_count = Label("0 lines", role="hint")
         head.addWidget(self.lbl_count)
         head.addStretch(1)
 
-        head.addWidget(Button("Kopieren", "copy", variant="ghost", on_click=self._copy))
+        head.addWidget(Button("Copy", "copy", variant="ghost", on_click=self._copy))
         # Das Fenster zeigt nur, was seit dem Start durchlief; die Datei hat
         # zusätzlich alles von FFmpeg, Chromium und Qt. Genau die will man
         # weiterreichen, wenn etwas klemmt.
-        self.btn_datei = Button("Logdatei", "clock", variant="ghost",
+        self.btn_datei = Button("Log file", "clock", variant="ghost",
                                 on_click=self._open_logfile)
-        self.btn_datei.setToolTip(f"Laufprotokoll dieses Starts öffnen:\n{protokoll.pfad()}")
+        self.btn_datei.setToolTip(f"Open the log file for this session:\n{protokoll.pfad()}")
         head.addWidget(self.btn_datei)
-        head.addWidget(Button("Leeren", "trash", variant="ghost", on_click=self.clear))
+        head.addWidget(Button("Clear", "trash", variant="ghost", on_click=self.clear))
 
         self.btn_schutz = aufnahmeschutz.SchutzKnopf(stream_proof)
         self.btn_schutz.toggled.connect(self.stream_proof_changed)
@@ -85,10 +85,10 @@ class LogWindow(RahmenlosMixin, QWidget):
         self._sync_pin_tooltip()
         head.addWidget(self.btn_pin)
 
-        head.addWidget(IconButton("minus", "Minimieren", on_click=self.showMinimized))
-        self.btn_max = IconButton("maximize", "Vollbild", on_click=self.toggle_maximized)
+        head.addWidget(IconButton("minus", "Minimize", on_click=self.showMinimized))
+        self.btn_max = IconButton("maximize", "Maximize", on_click=self.toggle_maximized)
         head.addWidget(self.btn_max)
-        head.addWidget(IconButton("x", "Schliessen", on_click=self.close))
+        head.addWidget(IconButton("x", "Close", on_click=self.close))
         return kopf
 
     # ------------------------------------------------------------------
@@ -98,7 +98,7 @@ class LogWindow(RahmenlosMixin, QWidget):
     def append(self, timestamp, message, level="info"):
         self.console.append_line(timestamp, message, level)
         self._lines += 1
-        self.lbl_count.setText(f"{self._lines} Zeile" + ("" if self._lines == 1 else "n"))
+        self.lbl_count.setText(f"{self._lines} line" + ("" if self._lines == 1 else "s"))
 
     def fill(self, entries):
         """Zeigt beim Öffnen, was vorher schon passiert ist."""
@@ -110,7 +110,7 @@ class LogWindow(RahmenlosMixin, QWidget):
     def clear(self):
         self.console.clear()
         self._lines = 0
-        self.lbl_count.setText("0 Zeilen")
+        self.lbl_count.setText("0 lines")
 
     def _copy(self):
         QGuiApplication.clipboard().setText(self.console.toPlainText())
@@ -151,12 +151,12 @@ class LogWindow(RahmenlosMixin, QWidget):
         self.topmost_changed.emit(an)
 
     def _sync_pin_tooltip(self):
-        self.btn_pin.setToolTip("Immer im Vordergrund — an" if self.btn_pin.isChecked()
-                                else "Immer im Vordergrund")
+        self.btn_pin.setToolTip("Always on top — on" if self.btn_pin.isChecked()
+                                else "Always on top")
 
     def _maximiert_geaendert(self, maximiert):
         self.btn_max.set_icon_name("restore" if maximiert else "maximize")
-        self.btn_max.setToolTip("Verkleinern" if maximiert else "Vollbild")
+        self.btn_max.setToolTip("Restore" if maximiert else "Maximize")
         # Im Vollbild gibt es keine Ecke mehr zu runden.
         self.setProperty("maximiert", "true" if maximiert else "false")
         self.style().unpolish(self)

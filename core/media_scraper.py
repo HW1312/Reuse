@@ -1512,27 +1512,27 @@ class MedienFilter:
         wirklich gesperrt sind, und auch dort nur eine Zeichenkette.
         """
         if not url:
-            return True, "Keine Adresse"
+            return True, "No URL"
         url_lower, pfad, dateiname = self._zerlegen(url)
 
         if self._enthaelt_re is not None:
             treffer = self._enthaelt_re.search(url_lower)
             if treffer:
                 teil = treffer.group(0)
-                return True, f"Blacklist-Muster ({self._kern_muster.get(teil, teil)})"
+                return True, f"Blocklist pattern ({self._kern_muster.get(teil, teil)})"
         else:
             for teil in self._enthaelt:
                 if teil in url_lower:
-                    return True, f"Blacklist-Muster ({self._kern_muster.get(teil, teil)})"
+                    return True, f"Blocklist pattern ({self._kern_muster.get(teil, teil)})"
         if ((self._url_re is not None and self._url_re.match(url_lower))
                 or (self._name_re is not None and self._name_re.match(dateiname))):
             m = self._welches_muster(url_lower, dateiname)
-            return True, f"Blacklist-Muster ({m})" if m else "Blacklist-Muster"
+            return True, f"Blocklist pattern ({m})" if m else "Blocklist pattern"
 
         if self.junk_an:
             for kw, kw_pfad in self._junk:
                 if kw in dateiname or kw_pfad in pfad:
-                    return True, "Junk-Icon / Favicon / Tracking-Filter"
+                    return True, "Junk icon / favicon / tracking filter"
 
         if self.namen_an:
             treffer = next((n for n in self._namen_teil if n in dateiname), None)
@@ -1541,10 +1541,10 @@ class MedienFilter:
                     or self._namen_re.match(url_lower)):
                 treffer = match_custom_name(url_lower, dateiname, self.namen)
             if treffer:
-                return True, f"Eigener Namensfilter ({treffer})"
+                return True, f"Custom name filter ({treffer})"
 
         if self.svg_an and os.path.splitext(pfad)[1] in SVG_EXTS:
-            return True, "SVG-Filter (Vektorgrafik)"
+            return True, "SVG filter (vector graphic)"
 
         return False, None
 
@@ -1563,7 +1563,7 @@ class MedienFilter:
 
     def grund(self, url):
         """Welches Muster hat zugeschlagen? Für den Einzelfall in der Oberfläche."""
-        return self.pruefen(url)[1] or "gesperrt"
+        return self.pruefen(url)[1] or "blocked"
 
 
 # Die Einstellungen ändern sich selten, geprüft wird dagegen ständig. Gemerkt
@@ -1769,12 +1769,12 @@ def pruefe_kandidat(url, settings):
     """
     zeilen = []
     if not url:
-        return False, ["Keine Adresse angegeben."]
+        return False, ["No URL given."]
 
     blockiert, grund = ist_blockiert(url, settings)
     if blockiert:
-        zeilen.append(f"Wird ausgeblendet — {grund or 'ein Filter greift'}.")
-        zeilen.append("Zu ändern unter Einstellungen → Blacklist.")
+        zeilen.append(f"Hidden — {grund or 'a filter applies'}.")
+        zeilen.append("Change this under Settings → Blocklist.")
         return False, zeilen
 
     ext, art, _quelle = medientypen.bestimme(url, standard_art="image")
@@ -1785,22 +1785,22 @@ def pruefe_kandidat(url, settings):
 
     if art not in gesucht:
         gewaehlt = ", ".join(ARTEN_NAMEN[a] for a in MEDIEN_ARTEN if a in gesucht)
-        zeilen.append(f"Gilt als {name} — gesucht wird gerade nur nach: {gewaehlt}.")
-        zeilen.append('Zu ändern über die Knöpfe „Suchen nach" über der Trefferliste.')
+        zeilen.append(f"Counts as {name} — currently only searching for: {gewaehlt}.")
+        zeilen.append('Change this with the "Search for" buttons above the results list.')
         return False, zeilen
 
-    zeilen.append(f"Käme als {name} in die Liste.")
+    zeilen.append(f"Would be listed as {name}.")
     if ext == ".webp" and not webp_als_gif(settings):
-        zeilen.append("Hinweis: ein animiertes WebP gilt bis zur Messung als Bild — "
-                      "es taucht also nur auf, wenn auch Bilder gesucht sind.")
-    zeilen.append("Noch offen sind die Grössengrenzen: wie gross die Datei ist und "
-                  "wie viele Bildpunkte sie hat, zeigt sich erst beim Messen.")
+        zeilen.append("Note: an animated WebP counts as an image until it is measured — "
+                      "so it only shows up if Images are being searched for too.")
+    zeilen.append("The size limits are still open: how big the file is and "
+                  "how many pixels it has only becomes clear when it is measured.")
     return True, zeilen
 
 
 MEDIEN_ARTEN = ("image", "gif", "video")
 
-ARTEN_NAMEN = {"image": "Bilder", "gif": "GIFs", "video": "Videos"}
+ARTEN_NAMEN = {"image": "Images", "gif": "GIFs", "video": "Videos"}
 
 
 def webp_als_gif(settings):
@@ -1843,7 +1843,7 @@ class ZuVieleAnfragen(Exception):
     """
 
     def __init__(self, url, warten=None):
-        super().__init__(f"HTTP 429 bei {url}")
+        super().__init__(f"HTTP 429 at {url}")
         self.url = url
         self.warten = warten        # Sekunden laut Retry-After, sonst None
 
@@ -2077,7 +2077,7 @@ class UniversalWebScraper:
         self._abbruch_ereignis.set()
         # Ein pausierter Scan wartet auf „Weiter" — auch ihn sofort wecken.
         self._weiter.set()
-        self.log("Stoppen angefordert …", "warning")
+        self.log("Stop requested …", "warning")
 
         treiber = self._browser_einsammeln()
         if treiber:
@@ -2138,7 +2138,7 @@ class UniversalWebScraper:
         self.use_selenium = False
         self._browser_auf_abruf = False
         if not entkommen:
-            self.log("Browser antwortet nicht mehr — wird beendet", "warning")
+            self.log("Browser not responding — shutting it down", "warning")
         self._alle_beenden(treiber_liste, hart=not entkommen)
 
     @classmethod
@@ -2253,7 +2253,7 @@ class UniversalWebScraper:
     def _init_selenium(self):
         """Den ersten Browser aufmachen — die weiteren erst, wenn sie gebraucht
         werden. Scheitert schon dieser, läuft der ganze Scan über HTTP."""
-        self.log("Initialisiere Selenium WebDriver (Headless) …", "info")
+        self.log("Initializing Selenium WebDriver (headless) …", "info")
         treiber = self._neuer_browser()
         if treiber is None:
             self.use_selenium = False
@@ -2261,7 +2261,7 @@ class UniversalWebScraper:
         with self._browser_cond:
             self._browser_alle.append(treiber)
             self._browser_frei.append(treiber)
-        self.log("Selenium WebDriver bereit.", "success")
+        self.log("Selenium WebDriver ready.", "success")
 
     def _neuer_browser(self):
         """Einen headless Chrome starten. None, wenn das nicht klappt."""
@@ -2309,7 +2309,7 @@ class UniversalWebScraper:
                 # voreingestellt: ganz wenige Seiten hängen ihr Nachladen an
                 # `onload` eines Bildes und liefern dann weniger.
                 chrome_options.add_argument("--blink-settings=imagesEnabled=false")
-                self.log("Render-Browser lädt keine Bilddaten (nur Adressen)", "info")
+                self.log("Render browser loads no image data (URLs only)", "info")
             # „eager": `get` kehrt zurück, sobald das DOM steht, statt auf jedes
             # Bild, Werbeskript und Zählpixel zu warten. Für einen Scanner, der
             # ohnehin nur Adressen aus dem DOM liest, ist das Warten sinnlos —
@@ -2358,9 +2358,9 @@ class UniversalWebScraper:
                     try:
                         ziel = relais.start()
                     except OSError as e:
-                        self.log(f"Proxy-Vorschaltglied liess sich nicht "
-                                 f"aufmachen ({e}) — der Render-Browser läuft "
-                                 f"ohne Proxy.", "warning")
+                        self.log(f"Could not open the proxy relay "
+                                 f"({e}) — the render browser runs "
+                                 f"without a proxy.", "warning")
                         relais, proxy = None, None
                     else:
                         chrome_options.add_argument(f"--proxy-server={ziel}")
@@ -2386,10 +2386,10 @@ class UniversalWebScraper:
             treiber._relais = relais
             self._apply_timeouts(treiber)
             if proxy is not None:
-                self.log(f"Render-Browser läuft über {proxy.label}", "info")
+                self.log(f"Render browser runs via {proxy.label}", "info")
             return treiber
         except Exception as e:
-            self.log(f"Selenium nicht verfügbar ({e}). Fallback auf HTTP-Requests.", "error")
+            self.log(f"Selenium not available ({e}). Falling back to HTTP requests.", "error")
             return None
 
     def _kennung_angleichen(self, treiber):
@@ -2420,8 +2420,8 @@ class UniversalWebScraper:
                 "userAgentMetadata": kennungs_metadaten(volle),
             })
         except Exception as e:
-            self.log(f"Kennstring des Render-Browsers liess sich nicht setzen "
-                     f"({e}) — er läuft mit dem Start-Schalter weiter.", "warning")
+            self.log(f"Could not set the render browser's user agent "
+                     f"({e}) — it keeps running with the startup flag.", "warning")
             return
         try:
             sprachen = [str(s) for s in
@@ -2439,8 +2439,8 @@ class UniversalWebScraper:
                 USER_AGENT = kennung
             if not self._kennung_angeglichen:
                 self._kennung_angeglichen = True
-                self.log(f"Render-Browser: Chrome {volle} — Kennstring und "
-                         f"Client-Hints angeglichen", "info")
+                self.log(f"Render browser: Chrome {volle} — user agent and "
+                         f"client hints aligned", "info")
 
     def _apply_timeouts(self, treiber=None):
         """Harte Grenzen setzen — ohne sie wartet Selenium unbegrenzt.
@@ -2483,8 +2483,8 @@ class UniversalWebScraper:
                 if len(self._browser_alle) + self._browser_start >= self._browser_max:
                     rest = ende - time.monotonic()
                     if rest <= 0 or not self._browser_cond.wait(rest):
-                        self.log("Kein Render-Browser wurde frei — hole die Seite "
-                                 "regulär", "warning")
+                        self.log("No render browser became free — fetching the page "
+                                 "normally", "warning")
                         return None
                     continue                  # von vorn: vielleicht ist einer frei
                 # Platz im Pool. Der Startvorgang belegt ihn, solange er läuft.
@@ -2507,15 +2507,15 @@ class UniversalWebScraper:
                         self._browser_auf_abruf = False
                         self._schutz_browser_kaputt = True
                         return None
-                    self.log(f"Weiterer Render-Browser liess sich nicht starten — "
-                             f"es bleibt bei {self._browser_max}", "warning")
+                    self.log(f"Could not start another render browser — "
+                             f"staying at {self._browser_max}", "warning")
                     continue
                 self._browser_alle.append(treiber)
                 anzahl = len(self._browser_alle)
 
             if anzahl > 1:
-                self.log(f"{anzahl}. Render-Browser gestartet "
-                         f"(erlaubt: {self._browser_max})", "info")
+                self.log(f"Render browser #{anzahl} started "
+                         f"(allowed: {self._browser_max})", "info")
             return treiber
 
     def _browser_zurueck(self, treiber, kaputt=False):
@@ -2564,8 +2564,8 @@ class UniversalWebScraper:
                 # mitgezählt hat. Nachholen per HTTP wäre dagegen falsch: er
                 # will ja gerade nicht mehr, dass etwas geladen wird.
                 if _brauchbar(treffer):
-                    self.log("Abgebrochen — der bereits aufgebaute Seiteninhalt "
-                             "wird noch ausgewertet", "info")
+                    self.log("Cancelled — the page content built so far "
+                             "is still being analyzed", "info")
                     return treffer
                 return None
             if _brauchbar(treffer):
@@ -2574,12 +2574,12 @@ class UniversalWebScraper:
                 # Der Browser blieb an einer Ressource hängen und gab ein
                 # leeres Gerippe zurück. Ein schlichter HTTP-Abruf liefert dann
                 # meist mehr als gar nichts.
-                self.log("Browser lieferte kein brauchbares HTML — "
-                         "hole die Seite regulär nach", "warning")
+                self.log("Browser returned no usable HTML — "
+                         "fetching the page normally instead", "warning")
 
         proxy = self._pick_proxy()
-        via = f" (über {proxy.host}:{proxy.port})" if proxy else ""
-        self.log(f"Lade Seite: {url}{via}", "info")
+        via = f" (via {proxy.host}:{proxy.port})" if proxy else ""
+        self.log(f"Loading page: {url}{via}", "info")
         # Was ein Render-Browser auf dieser Domain an Zutritt erworben hat,
         # gilt auch hier, wenn Leitung und Kennstring passen.
         self._kekse_fuer_http(url, proxy)
@@ -2619,7 +2619,7 @@ class UniversalWebScraper:
         if response is None:
             if self.proxy_pool:
                 self.proxy_pool.report_failure(proxy)
-            self.log(f"Fehler beim Abrufen der Seite {url}: {fehler}", "error")
+            self.log(f"Error fetching page {url}: {fehler}", "error")
             return None
 
         if response.status_code == 429:
@@ -2641,7 +2641,7 @@ class UniversalWebScraper:
         except Exception as e:
             if self.proxy_pool:
                 self.proxy_pool.report_failure(proxy)
-            self.log(f"Fehler beim Abrufen der Seite {url}: {e}", "error")
+            self.log(f"Error fetching page {url}: {e}", "error")
             return None
         if self.proxy_pool:
             self.proxy_pool.report_success(proxy)
@@ -2661,14 +2661,14 @@ class UniversalWebScraper:
                 except Exception as e:
                     self._chrome_aus(e)
                     return None
-                self.log("HTTP-Abrufe mit Chrome-Fingerabdruck (curl_cffi)", "info")
+                self.log("HTTP requests with Chrome fingerprint (curl_cffi)", "info")
             return self._chrome_sitzung
 
     def _chrome_aus(self, fehler):
         if not self._chrome_kaputt:
             self._chrome_kaputt = True
-            self.log(f"Chrome-Fingerabdruck nicht nutzbar ({fehler}) — "
-                     "Seiten werden wieder über requests geladen.", "warning")
+            self.log(f"Chrome fingerprint not usable ({fehler}) — "
+                     "pages are loaded via requests again.", "warning")
 
     def _seite_abrufen(self, url, kopf, proxies):
         """Eine Seite per HTTP holen — wenn möglich mit Chrome-Fingerabdruck.
@@ -2714,12 +2714,12 @@ class UniversalWebScraper:
         """
         if self.use_selenium or not self.schutz_browser or self._schutz_browser_kaputt:
             ausweg = ("" if self.use_selenium else
-                      "Mit „JavaScript rendern\" kommt der Scanner oft durch.")
+                      "With \"JS rendering\" the scanner often gets through.")
             self._schutz_melden(url, schutz, ausweg)
             return None
         if not self._browser_auf_abruf:
-            self.log(f"{schutz}-Prüfung auf {urlparse(url).netloc} — öffne "
-                     "einen Render-Browser für die geschützten Seiten", "info")
+            self.log(f"{schutz} check on {urlparse(url).netloc} — opening "
+                     "a render browser for the protected pages", "info")
             self._browser_auf_abruf = True
         html = self._selenium_page(url)
         if bot_schutz(html) or html is None:
@@ -2759,20 +2759,20 @@ class UniversalWebScraper:
         kaputt = False
         self._render_beginnt()
         try:
-            self.log(f"Lade Seite mit Selenium: {url}", "info")
+            self.log(f"Loading page with Selenium: {url}", "info")
             self._werbung_sperren(treiber, url)
             try:
                 treiber.get(url)
             except TimeoutException:
-                self.log(f"Seite lud länger als {self.page_timeout} s — "
-                         "Rest wird abgeschnitten", "warning")
+                self.log(f"Page took longer than {self.page_timeout} s to load — "
+                         "the rest is cut off", "warning")
                 self._stop_loading(treiber)
             except WebDriverException as e:
                 # Fenster zu, Treiber abgeschossen oder Verbindung weg. Dieser
                 # Browser ist erledigt; die Seite holt der Aufrufer regulär.
                 kaputt = True
                 if not self.stop_requested:
-                    self.log(f"Render-Browser ausgefallen, hole die Seite regulär: "
+                    self.log(f"Render browser failed, fetching the page normally: "
                              f"{str(e).splitlines()[0][:120]}", "warning")
                 return None
 
@@ -2814,7 +2814,7 @@ class UniversalWebScraper:
             except WebDriverException as e:
                 kaputt = True
                 if not self.stop_requested:
-                    self.log(f"Render-Browser ausgefallen, hole die Seite regulär: "
+                    self.log(f"Render browser failed, fetching the page normally: "
                              f"{str(e).splitlines()[0][:120]}", "warning")
                     return None
             # Beides muss hier stehen, solange der Browser noch uns gehört: was
@@ -2862,8 +2862,8 @@ class UniversalWebScraper:
         except Exception as e:
             if not self._werbesperre_gescheitert:
                 self._werbesperre_gescheitert = True
-                self.log(f"Werbesperre im Render-Browser nicht möglich ({e}) — "
-                         "es wird ohne sie gescannt.", "warning")
+                self.log(f"Ad blocking in the render browser not possible ({e}) — "
+                         "scanning without it.", "warning")
 
     def _browser_erlaubt(self):
         """Darf gerade ein Render-Browser benutzt werden?"""
@@ -2871,8 +2871,8 @@ class UniversalWebScraper:
 
     def _schutz_abwarten(self, treiber, url, schutz):
         """Warten, bis die Bot-Prüfung durch ist. True: die echte Seite steht."""
-        self.log(f"{schutz}-Prüfung auf {urlparse(url).netloc} — warte bis "
-                 f"{SCHUTZ_WARTEN} s, ob sie sich selbst auflöst …", "info")
+        self.log(f"{schutz} check on {urlparse(url).netloc} — waiting up to "
+                 f"{SCHUTZ_WARTEN} s for it to clear by itself …", "info")
         ende = time.monotonic() + SCHUTZ_WARTEN
         while time.monotonic() < ende and not self.stop_requested:
             time.sleep(1.0)
@@ -2882,7 +2882,7 @@ class UniversalWebScraper:
                 return False
             if not bot_schutz(html):
                 self._zaehlen("schutz_frei")
-                self.log(f"{schutz}-Prüfung bestanden — lese die Seite", "success")
+                self.log(f"{schutz} check passed — reading the page", "success")
                 # Die eigentliche Seite baut sich gerade erst auf.
                 try:
                     from selenium.webdriver.support.ui import WebDriverWait
@@ -2906,8 +2906,8 @@ class UniversalWebScraper:
             neu = wirt not in self._schutz_gemeldet
             self._schutz_gemeldet.add(wirt)
         if neu:
-            self.log(f"{wirt} steckt hinter einer {schutz}-Prüfung — der Scanner "
-                     f"kommt nicht an die eigentliche Seite, ihre Medien fehlen. "
+            self.log(f"{wirt} is behind a {schutz} check — the scanner "
+                     f"cannot reach the actual page, its media are missing. "
                      f"{ausweg}".rstrip(), "warning")
 
     def _kekse_fuer_http(self, url, proxy):
@@ -2998,9 +2998,9 @@ class UniversalWebScraper:
             # Ein Zutritt gilt für die Adresse, unter der er erteilt wurde. Wer
             # bei jeder Anfrage die Leitung wechselt, steht jedes Mal wieder vor
             # der Prüfung — und merkt es nur daran, dass nie etwas durchkommt.
-            self.log("Die Proxys wechseln bei jeder Anfrage. Auf Seiten mit "
-                     "Zugangsprüfung verfällt der Zutritt damit sofort — dort "
-                     "gehört der Modus auf „fest\".", "warning")
+            self.log("The proxies change with every request. On sites with an "
+                     "access check, access is lost immediately — set the "
+                     "mode to \"fixed\" there.", "warning")
 
     def _keksdatei(self, url):
         """Die Kekse dieser Domain als Datei für yt-dlp. `None`, wenn keine da.
@@ -3039,7 +3039,7 @@ class UniversalWebScraper:
         try:
             ziel.write_text("\n".join(zeilen) + "\n", encoding="utf-8")
         except OSError as e:
-            self.log(f"Keksdatei liess sich nicht schreiben: {e}", "warning")
+            self.log(f"Could not write cookie file: {e}", "warning")
             return None
         with self._kekse_sperre:
             self._keks_dateien[wirt] = (str(ziel), stand)
@@ -3118,8 +3118,8 @@ class UniversalWebScraper:
         if treffer:
             with self._netz_sperre:
                 self._netz_streams[url] = treffer
-            self.log(f"{len(treffer)} Stream-Adresse(n) aus dem Netzwerkverkehr "
-                     f"von {url[:60]} gelesen", "info")
+            self.log(f"Read {len(treffer)} stream URL(s) from the network traffic "
+                     f"of {url[:60]}", "info")
         return treffer
 
     # Grenzen für das Lesen der API-Antworten je Seite. Eine Seite mit
@@ -3184,8 +3184,8 @@ class UniversalWebScraper:
         if treffer:
             with self._netz_sperre:
                 self._api_treffer[url] = treffer
-            self.log(f"{len(treffer)} Video-Adresse(n) aus nachgeladenen "
-                     f"API-Antworten von {url[:60]} gelesen", "info")
+            self.log(f"Read {len(treffer)} video URL(s) from lazy-loaded "
+                     f"API responses of {url[:60]}", "info")
         return treffer
 
     def _api_holen(self, url):
@@ -3302,8 +3302,8 @@ class UniversalWebScraper:
             if self.stop_requested:
                 break
             if time.monotonic() > frist:
-                self.log(f"Nachladen nach {self.page_timeout} s beendet — "
-                         f"{letzte_bilder} Medien im DOM", "info")
+                self.log(f"Lazy loading stopped after {self.page_timeout} s — "
+                         f"{letzte_bilder} media in the DOM", "info")
                 break
 
             hoehe, bilder = self._scroll_through(treiber)
@@ -3317,13 +3317,13 @@ class UniversalWebScraper:
             if hoehe == 0 and bilder == 0:
                 # Selbst das Auslesen scheitert — die Seite hängt an einer
                 # Ressource. Weitere Runden würden nur Zeitgrenzen absitzen.
-                self.log("Seite antwortet nicht mehr auf Skripte — Nachladen beendet", "warning")
+                self.log("Page no longer responds to scripts — lazy loading stopped", "warning")
                 break
             gewachsen = hoehe > letzte_hoehe or bilder > letzte_bilder
 
             if gewachsen or geklickt:
-                hinweis = f" · Knopf „{geklickt}“" if geklickt else ""
-                self.log(f"Nachgeladen (Runde {runde}): {bilder} Bilder im DOM{hinweis}", "info")
+                hinweis = f" · button \"{geklickt}\"" if geklickt else ""
+                self.log(f"Loaded more (round {runde}): {bilder} images in the DOM{hinweis}", "info")
 
             if not gewachsen and not geklickt:
                 leerlauf += 1
@@ -3500,22 +3500,22 @@ class UniversalWebScraper:
         self._apply_timeouts()
 
         gesucht = gesuchte_arten(settings)
-        self.log(f"Starte Medien-Analyse (URL: {url} | Tiefe: {tiefe_text(depth)} | "
+        self.log(f"Starting media scan (URL: {url} | Depth: {tiefe_text(depth)} | "
                  f"Threads: {threads})", "info")
         if unbegrenzt:
-            self.log("Tiefe unbegrenzt: es geht weiter, solange neue Unterseiten "
-                     "auftauchen — bei Seiten mit endlosen Listen hilft nur Stopp. "
-                     "Was bis dahin gefunden ist, bleibt stehen.", "info")
+            self.log("Unlimited depth: the scan continues as long as new subpages "
+                     "turn up — on sites with endless lists only Stop helps. "
+                     "Anything found up to then is kept.", "info")
         if gesucht != set(MEDIEN_ARTEN):
             namen = ", ".join(ARTEN_NAMEN[a] for a in MEDIEN_ARTEN if a in gesucht)
-            self.log(f"Gesucht wird nur nach: {namen}", "info")
+            self.log(f"Searching only for: {namen}", "info")
         if self.use_selenium:
-            self.log(f"JavaScript-Rendering: max. {self.page_timeout} s je Seite, "
-                     f"bis zu {self.scroll_rounds} Nachlade-Runden", "info")
+            self.log(f"JavaScript rendering: max. {self.page_timeout} s per page, "
+                     f"up to {self.scroll_rounds} lazy-load rounds", "info")
             if self.render_browsers > 1:
-                self.log(f"Bis zu {self.render_browsers} Render-Browser parallel — "
-                         "weitere werden nur gestartet, wenn mehrere Seiten "
-                         "gleichzeitig anstehen", "info")
+                self.log(f"Up to {self.render_browsers} render browsers in parallel — "
+                         "more are only started when several pages "
+                         "are pending at once", "info")
 
         beginn = time.monotonic()
         with self._statistik_sperre:
@@ -3547,10 +3547,10 @@ class UniversalWebScraper:
                     return
                 self._bremse_info = {"url": fehler.url, "warten": fehler.warten}
                 self._gebremst.set()
-            pause = f" — der Server bittet um {fehler.warten} s Pause" if fehler.warten else ""
-            self.log(f"Rate-Limit (HTTP 429) bei {fehler.url}{pause}. Es werden "
-                     "keine neuen Seiten mehr angefangen; der Scan hält an, "
-                     "sobald die laufenden fertig sind.", "warning")
+            pause = f" — the server asks for a {fehler.warten} s pause" if fehler.warten else ""
+            self.log(f"Rate limit (HTTP 429) at {fehler.url}{pause}. No new "
+                     "pages will be started; the scan pauses "
+                     "once the running ones are done.", "warning")
             try:
                 on_pause(dict(self._bremse_info, wartet=False))
             except Exception:
@@ -3570,7 +3570,7 @@ class UniversalWebScraper:
                 if on_pause is None or settings.get("ignore_429", False):
                     with self._bremse_sperre:
                         self._429_weg += 1
-                    self.log(f"HTTP 429 bei {target_url} — übergangen", "warning")
+                    self.log(f"HTTP 429 at {target_url} — skipped", "warning")
                     return [], set(), False
                 bremsen(fehler)
                 return [], set(), True
@@ -3617,8 +3617,8 @@ class UniversalWebScraper:
                     if tiefe > ebene_gemeldet:
                         ebene_gemeldet = tiefe
                         anzahl = 1 + sum(1 for _u, t in warteschlange if t == tiefe)
-                        self.log(f"Crawling Ebene {ebene_text(tiefe)} "
-                                 f"({anzahl} Seiten)", "info")
+                        self.log(f"Crawling level {ebene_text(tiefe)} "
+                                 f"({anzahl} pages)", "info")
                     laufend[executor.submit(process_single_page, ziel)] = (ziel, tiefe)
 
                 if not laufend:
@@ -3629,7 +3629,7 @@ class UniversalWebScraper:
                         # Offen sein können Seiten mehrerer Ebenen zugleich.
                         tiefen = [t for _u, t in warteschlange]
                         ebenen = (ebene_text(min(tiefen)) if min(tiefen) == max(tiefen)
-                                  else f"{ebene_text(min(tiefen))} bis "
+                                  else f"{ebene_text(min(tiefen))} to "
                                        f"{ebene_text(max(tiefen))}")
                         if self._auf_weiter_warten(
                                 on_pause, len(warteschlange), len(all_media_map),
@@ -3688,20 +3688,20 @@ class UniversalWebScraper:
             result_list, verworfen = beste_varianten(result_list)
             verworfen += self._varianten_weg
             if verworfen:
-                self.log(f"{verworfen} kleinere Fassungen derselben Dateien "
-                         "übergangen — gelistet ist jeweils die grösste "
-                         "Auflösung.", "info")
+                self.log(f"Skipped {verworfen} smaller versions of the same files "
+                         "— each is listed in its highest "
+                         "resolution.", "info")
 
         self._sperren_melden(len(result_list))
         if self._429_weg:
-            self.log(f"{self._429_weg} Seiten wegen Rate-Limit (HTTP 429) "
-                     "übergangen — ihre Medien fehlen in der Liste.", "warning")
+            self.log(f"Skipped {self._429_weg} pages due to rate limit (HTTP 429) "
+                     "— their media are missing from the list.", "warning")
 
         if self.stop_requested:
-            self.log(f"Analyse abgebrochen: {len(result_list)} Medien bis dahin "
-                     "gefunden — sie bleiben in der Liste.", "warning")
+            self.log(f"Scan cancelled: {len(result_list)} media found up to then "
+                     "— they stay in the list.", "warning")
         else:
-            self.log(f"Analyse abgeschlossen: {len(result_list)} Medien gefunden.", "success")
+            self.log(f"Scan complete: {len(result_list)} media found.", "success")
         self._bilanz_melden(time.monotonic() - beginn,
                             len(roh_gesehen) - len(schluessel_gesehen))
         return result_list
@@ -3710,18 +3710,18 @@ class UniversalWebScraper:
         """Eine Zeile zum Vergleichen: gleiche Seite, vorher und nachher."""
         with self._statistik_sperre:
             st = dict(self._statistik)
-        teile = [f"Scan-Dauer {dauer:.1f} s".replace(".", ","),
-                 f"{st.get('seiten', 0)} Seiten geladen"]
+        teile = [f"Scan time {dauer:.1f} s",
+                 f"{st.get('seiten', 0)} pages loaded"]
         if doppelt:
-            teile.append(f"{doppelt} doppelte Adressen übersprungen")
+            teile.append(f"{doppelt} duplicate URLs skipped")
         if st.get("wiederholt"):
-            teile.append(f"{st['wiederholt']} Abrufe wiederholt")
+            teile.append(f"{st['wiederholt']} requests retried")
         if st.get("schutz_frei"):
-            teile.append(f"{st['schutz_frei']}× Bot-Prüfung bestanden")
+            teile.append(f"{st['schutz_frei']}× bot check passed")
         if st.get("schutz"):
-            teile.append(f"{st['schutz']} Seiten hinter Bot-Schutz")
+            teile.append(f"{st['schutz']} pages behind bot protection")
         if st.get("werbung"):
-            teile.append(f"{st['werbung']} Werbe-/Tracker-Anfragen blockiert")
+            teile.append(f"{st['werbung']} ad/tracker requests blocked")
         self.log(" · ".join(teile), "info")
 
     def _auf_weiter_warten(self, on_pause, offen, gefunden, ebene):
@@ -3738,9 +3738,9 @@ class UniversalWebScraper:
         # Vor der Meldung leeren: wer gleich danach „Weiter" drückt, soll nicht
         # an einem Ereignis vom letzten Mal vorbeilaufen.
         self._weiter.clear()
-        self.log(f"Scan pausiert (Rate-Limit, HTTP 429): {offen} Seiten auf "
-                 f"Ebene {ebene} stehen noch aus, {gefunden} Medien bis hierher. "
-                 "„Weiter scannen\" setzt genau dort an.", "warning")
+        self.log(f"Scan paused (rate limit, HTTP 429): {offen} pages on "
+                 f"level {ebene} still pending, {gefunden} media so far. "
+                 "\"Resume scan\" picks up exactly there.", "warning")
         try:
             on_pause(info)
         except Exception:
@@ -3752,7 +3752,7 @@ class UniversalWebScraper:
         with self._bremse_sperre:
             self._gebremst.clear()
             self._bremse_info = None
-        self.log(f"Scan geht weiter mit {offen} offenen Seiten", "info")
+        self.log(f"Scan resuming with {offen} pending pages", "info")
         return True
 
     def _sperren_melden(self, gefunden):
@@ -3774,15 +3774,15 @@ class UniversalWebScraper:
             return
 
         haupt = max(gruende.items(), key=lambda kv: kv[1]) if gruende else None
-        text = f"{weg} Treffer durch eigene Sperrmuster ausgeblendet"
+        text = f"{weg} results hidden by your own block patterns"
         if haupt:
             grund, anzahl = haupt
-            text += f" — häufigster Grund ({anzahl}×): {grund}"
+            text += f" — most common reason ({anzahl}×): {grund}"
         # Wiegt die Sperre schwerer als das Ergebnis, gehört das nicht unter
         # „nebenbei bemerkt".
         schwer = weg >= max(1, gefunden)
         if schwer:
-            text += ". Nachsehen unter Einstellungen → Filter, falls hier etwas fehlt"
+            text += ". Check Settings → Filters if something is missing here"
         self.log(text, "warning" if schwer else "info")
 
     def _extract_all_media_from_html(self, html_content, base_url, settings, api=()):
@@ -4006,8 +4006,8 @@ class UniversalWebScraper:
                         sublinks.add(full_link)
 
         if manifeste:
-            self.log(f"{len(manifeste)} Stream(s) gefunden (HLS/DASH) — sie werden "
-                     "beim Herunterladen von yt-dlp zusammengesetzt.", "info")
+            self.log(f"{len(manifeste)} stream(s) found (HLS/DASH) — they are "
+                     "assembled by yt-dlp during download.", "info")
 
         # Schon hier aussortieren, nicht erst am Ende: die meisten Grössenreihen
         # stehen ohnehin beisammen auf einer Seite (mehrere <source>, ein
@@ -4061,8 +4061,8 @@ class UniversalWebScraper:
         grenze = tempo.tempo_fuer(stufe, float(settings.get("bandbreite", 0) or 0))
         self.drossel.setzen(grenze)
         if grenze:
-            self.log(f"Downloadtempo: {tempo.STUFEN_NAMEN.get(stufe, stufe)} "
-                     f"— gebremst auf {tempo.lesbar(grenze)}", "info")
+            self.log(f"Download speed: {tempo.STUFEN_NAMEN.get(stufe, stufe)} "
+                     f"— throttled to {tempo.lesbar(grenze)}", "info")
 
         def melden(kennung, **werte):
             if melder is not None:
@@ -4079,7 +4079,7 @@ class UniversalWebScraper:
         def lade_eins(item, kennung):
             if self.stop_requested or kennung in self._einzeln_ab:
                 melden(kennung, status="abbruch",
-                       text="" if self.stop_requested else "Abgebrochen")
+                       text="" if self.stop_requested else "Cancelled")
                 return None
 
             # Der Takt sitzt hier und nicht im Ladevorgang: der soll Bytes
@@ -4103,7 +4103,7 @@ class UniversalWebScraper:
                 if vorhanden is not None and self._im_zielordner(vorhanden):
                     with self._dubletten_sperre:
                         self._dubletten_weg += 1
-                    self.log(f"Übersprungen, schon geladen als {vorhanden.name}: "
+                    self.log(f"Skipped, already downloaded as {vorhanden.name}: "
                              f"{item['url'][:80]}", "info")
                     melden(kennung, status="doppelt", pfad=str(vorhanden))
                     return vorhanden
@@ -4124,7 +4124,7 @@ class UniversalWebScraper:
             except Exception as e:
                 # Ein Faden, der hier mit einer Ausnahme herausfällt, risse
                 # sonst den ganzen Schwung mit — und die übrigen Dateien mit ihm.
-                self.log(f"Download-Fehler ({item.get('url', '')}): {e}", "error")
+                self.log(f"Download error ({item.get('url', '')}): {e}", "error")
                 melden(kennung, status="fehler", text=str(e))
                 return None
 
@@ -4178,11 +4178,11 @@ class UniversalWebScraper:
             # schlechteste aller Meldungen.
             for item in nachzuegler:
                 melden(item.get("id"), status="fehler",
-                       text="Der Lauf war schon beendet")
+                       text="The run had already ended")
 
         if self._dubletten_weg:
-            self.log(f"{self._dubletten_weg} Datei(en) waren inhaltlich schon da "
-                     "und wurden nicht doppelt abgelegt", "info")
+            self.log(f"{self._dubletten_weg} file(s) already existed with identical content "
+                     "and were not saved twice", "info")
         if self.dubletten is not None:
             self.dubletten.speichern()
 
@@ -4241,7 +4241,7 @@ class UniversalWebScraper:
                     pass
                 with self._dubletten_sperre:
                     self._dubletten_weg += 1
-                self.log(f"Übersprungen, liegt schon als {vorhanden.name} vor: "
+                self.log(f"Skipped, already exists as {vorhanden.name}: "
                          f"{url[:80]}", "info")
                 return vorhanden, "doppelt"
         else:
@@ -4323,8 +4323,8 @@ class UniversalWebScraper:
 
         self._bestand_sperren = {g: threading.Lock() for g in self._bestand}
         if anzahl:
-            self.log(f"Zielordner: {anzahl} Datei(en), die der Prüfsummen-Index noch "
-                     "nicht kennt, werden mit abgeglichen", "info")
+            self.log(f"Target folder: {anzahl} file(s) not yet known to the checksum index "
+                     "are being included in the comparison", "info")
 
     def _bestand_abgleichen(self, groesse):
         """Gleich grosse Dateien aus dem Zielordner nachrechnen und merken.
@@ -4445,8 +4445,8 @@ class UniversalWebScraper:
             antwort.raise_for_status()
             fortsetzen = bool(schon) and antwort.status_code == 206
             if schon and not fortsetzen:
-                self.log(f"Der Server liefert nicht ab Byte {schon} — {url[:70]} "
-                         "wird von vorn geladen.", "info")
+                self.log(f"The server does not resume from byte {schon} — {url[:70]} "
+                         "is downloaded from the start.", "info")
                 schon = 0
 
             gesamt = self._gesamtgroesse(antwort, schon)
@@ -4462,10 +4462,10 @@ class UniversalWebScraper:
                 if erste_art == "html":
                     # HTTP 200 mit einer Anmelde- oder Fehlerseite. Früher wurde
                     # daraus eine `.jpg`, die kein Betrachter öffnen kann.
-                    return "Keine Mediendatei, sondern eine Webseite", art_kopfzeile
+                    return "Not a media file but a web page", art_kopfzeile
                 if erste_art == "manifest":
-                    return ("Streaming-Verzeichnis statt Datei — für HLS/DASH "
-                            "fehlt das Zusammensetzen"), art_kopfzeile
+                    return ("Streaming playlist instead of a file — HLS/DASH "
+                            "assembly is missing"), art_kopfzeile
             else:
                 kopf = b""
 
@@ -4516,7 +4516,7 @@ class UniversalWebScraper:
             gesamt = int(zustand["gesamt"])
             stuecke = [[int(a), int(e), int(g)] for a, e, g in zustand["stuecke"]]
             if not teil.is_file() or teil.stat().st_size != gesamt or not stuecke:
-                raise ValueError("passt nicht zum Teilstück")
+                raise ValueError("does not match the partial file")
             zustand["stuecke"] = stuecke
             return zustand
         except (OSError, ValueError, KeyError, TypeError):
@@ -4563,8 +4563,8 @@ class UniversalWebScraper:
             f.truncate(gesamt)
         zustand = {"gesamt": gesamt, "art": art_kopfzeile, "stuecke": stuecke}
         self._abschnitte_sichern(teil, zustand)
-        self.log(f"Grosse Datei ({gesamt // (1024 * 1024)} MB) — lade in "
-                 f"{len(stuecke)} Abschnitten gleichzeitig", "info")
+        self.log(f"Large file ({gesamt // (1024 * 1024)} MB) — downloading in "
+                 f"{len(stuecke)} segments at once", "info")
         return self._abschnitte_laden(url, teil, proxy, referer, zustand, melden,
                                       erster=(kopf, brocken))
 
@@ -4702,8 +4702,8 @@ class UniversalWebScraper:
             # Abschnitten. Für diesen Wirt nicht mehr teilen und die Datei
             # neu über eine Verbindung holen.
             self._ohne_abschnitte.add(urlparse(url).netloc.lower())
-            self.log(f"{urlparse(url).netloc} liefert keine Abschnitte — "
-                     "lade über eine Verbindung", "info")
+            self.log(f"{urlparse(url).netloc} does not support segments — "
+                     "downloading over a single connection", "info")
             for weg in (self._zustand_pfad(teil), teil):
                 try:
                     weg.unlink(missing_ok=True)
@@ -4715,8 +4715,8 @@ class UniversalWebScraper:
         # Ein Abschnitt kam auch nach mehreren Versuchen nicht durch. Als
         # Ausnahme, nicht als Ausgang: dann bleibt das Teilstück samt Stand
         # liegen, und „Erneut versuchen" macht bei jedem Abschnitt weiter.
-        raise IOError(f"Abschnitt {fehler[0][0] + 1} abgebrochen: {fehler[0][1]}"
-                      if fehler else "Abschnitts-Download unvollständig")
+        raise IOError(f"Segment {fehler[0][0] + 1} aborted: {fehler[0][1]}"
+                      if fehler else "Segmented download incomplete")
 
     def _teil_ablegen(self, teil, url, ext, art, content_type=None):
         """Das fertige Teilstück prüfen, auf Dubletten prüfen und ablegen.
@@ -4734,11 +4734,11 @@ class UniversalWebScraper:
             url, content_type, kopf, standard_art=art)
 
         if echte_ext and ext and echte_ext != ext:
-            self.log(f"Endung berichtigt: {ext} -> {echte_ext} (laut {quelle})", "info")
+            self.log(f"Extension corrected: {ext} -> {echte_ext} (based on {quelle})", "info")
         elif not echte_ext:
             # Lieber ohne Endung ablegen als mit einer erfundenen: eine falsch
             # benannte Datei meldet einen Defekt, den sie nicht hat.
-            self.log(f"Art nicht feststellbar, Datei ohne Endung abgelegt: {url}",
+            self.log(f"Type could not be determined, file saved without extension: {url}",
                      "warning")
 
         # Gelesen wird die fertige Datei, nicht der Datenstrom. Beim Fortsetzen
@@ -4747,7 +4747,7 @@ class UniversalWebScraper:
         # Downloads.
         pfad, status = self._ablegen(teil, echte_ext, url)
         if status == "fertig":
-            self.log(f"Heruntergeladen: {pfad.name}", "success")
+            self.log(f"Downloaded: {pfad.name}", "success")
         return pfad, status
 
     def _download_single_file(self, url, ext, art="image", melden=None, referer=None):
@@ -4765,7 +4765,7 @@ class UniversalWebScraper:
         except Exception as e:
             if self.proxy_pool:
                 self.proxy_pool.report_failure(proxy)
-            self.log(f"Download-Fehler ({url}): {e}", "error")
+            self.log(f"Download error ({url}): {e}", "error")
             return None, "fehler", str(e)
 
         if ausgang == "abbruch":
@@ -4788,12 +4788,12 @@ class UniversalWebScraper:
                 teil.unlink(missing_ok=True)
             except OSError:
                 pass
-            return None, "fehler", "Der Server lieferte keine Daten"
+            return None, "fehler", "The server returned no data"
 
         try:
             pfad, status = self._teil_ablegen(teil, url, ext, art, content_type)
         except OSError as e:
-            self.log(f"Ablegen fehlgeschlagen ({url}): {e}", "error")
+            self.log(f"Saving failed ({url}): {e}", "error")
             return None, "fehler", str(e)
 
         if self.proxy_pool:
@@ -4846,7 +4846,7 @@ class UniversalWebScraper:
         treffer = self._seite_anzapfen(url)
         if not treffer:
             return None
-        self.log(f"Stream hinter {url[:60]} gefunden: {treffer[0][:80]}", "success")
+        self.log(f"Stream found behind {url[:60]}: {treffer[0][:80]}", "success")
         return treffer[0]
 
     def _stream_laden(self, url, referer=None, abschnitt=None, melden=None):
@@ -4864,8 +4864,8 @@ class UniversalWebScraper:
         """
         werkzeug = helfer.finden("yt-dlp")
         if werkzeug is None:
-            text = ("Für Streams wird yt-dlp gebraucht — unter Einstellungen → "
-                    "Helfer nachrüstbar.")
+            text = ("Streams require yt-dlp — it can be added under Settings → "
+                    "Helpers.")
             self.log(text, "warning")
             return None, "fehler", text
 
@@ -4897,8 +4897,8 @@ class UniversalWebScraper:
             b[1:1] = self._yt_zugang(ziel_url, ziel_referer)
             if abschnitt:
                 if ffmpeg is None:
-                    self.log("Teilstück verlangt ffmpeg — es wird das ganze "
-                             "Video geladen.", "warning")
+                    self.log("A partial file requires ffmpeg — the whole "
+                             "video is downloaded instead.", "warning")
                 else:
                     b[1:1] = ["--download-sections", abschnitt]
             return b
@@ -4933,10 +4933,10 @@ class UniversalWebScraper:
         try:
             pfad, status = self._ablegen(pfad, pfad.suffix.lower(), url)
         except OSError as e:
-            self.log(f"Ablegen fehlgeschlagen ({url[:80]}): {e}", "error")
+            self.log(f"Saving failed ({url[:80]}): {e}", "error")
             return None, "fehler", str(e)
         if status == "fertig":
-            self.log(f"Stream abgelegt als {pfad.name}", "success")
+            self.log(f"Stream saved as {pfad.name}", "success")
         return pfad, status, text
 
     def _bildspur_pruefen(self, pfad, ffmpeg):
@@ -4955,9 +4955,9 @@ class UniversalWebScraper:
         nichts behauptet — dann steht nur der Hinweis da, dass es ungeprüft ist.
         """
         if ffmpeg is None:
-            self.log(f"{pfad.name}: ohne ffmpeg nicht prüfbar, ob eine Bildspur "
-                     "enthalten ist — bei getrennten Spuren kann reiner Ton "
-                     "herauskommen (Einstellungen → Helfer)", "warning")
+            self.log(f"{pfad.name}: without ffmpeg it cannot be checked whether a video track "
+                     "is included — with separate tracks the result may be audio only "
+                     "(Settings → Helpers)", "warning")
             return
 
         probe = ffmpeg.parent / "ffprobe.exe"
@@ -4972,9 +4972,9 @@ class UniversalWebScraper:
         except (OSError, subprocess.TimeoutExpired):
             return
         if fertig.returncode == 0 and "video" not in (fertig.stdout or ""):
-            self.log(f"{pfad.name} enthält nur Ton, kein Bild — die Seite "
-                     "liefert Bild und Ton getrennt aus, und das Vereinen ist "
-                     "misslungen.", "error")
+            self.log(f"{pfad.name} contains only audio, no video — the site "
+                     "delivers video and audio separately, and merging them "
+                     "failed.", "error")
 
     def adresse_aufloesen(self, url, referer=None):
         """Die spielbare Adresse hinter einer Video-*Seite* — oder None.
@@ -5044,7 +5044,7 @@ class UniversalWebScraper:
         except requests.RequestException:
             return None
         if adresse:
-            self.log(f"Verschleierte Adresse hinter {url[:60]} entpackt", "success")
+            self.log(f"Unpacked obfuscated URL behind {url[:60]}", "success")
         return adresse
 
     def _yt_adresse(self, werkzeug, url, referer):
@@ -5091,7 +5091,7 @@ class UniversalWebScraper:
                 text=True, encoding="utf-8", errors="replace",
                 creationflags=_KEIN_FENSTER)
         except OSError as e:
-            self.log(f"yt-dlp liess sich nicht starten: {e}", "error")
+            self.log(f"Could not start yt-dlp: {e}", "error")
             return None, "fehler", str(e)
 
         try:
@@ -5101,7 +5101,7 @@ class UniversalWebScraper:
                     continue
                 if self._abbruch_gewollt():
                     lauf.terminate()
-                    self.log("Stream-Download abgebrochen", "warning")
+                    self.log("Stream download cancelled", "warning")
                     return None, "abbruch", ""
                 pfad = _yt_zielpfad(zeile)
                 if pfad:
@@ -5119,13 +5119,13 @@ class UniversalWebScraper:
             lauf.wait()
 
         if lauf.returncode != 0:
-            self.log(f"yt-dlp scheiterte an {url[:80]} (Code {lauf.returncode})",
+            self.log(f"yt-dlp failed on {url[:80]} (code {lauf.returncode})",
                      "error")
-            return None, "fehler", letzter_fehler or f"yt-dlp: Code {lauf.returncode}"
+            return None, "fehler", letzter_fehler or f"yt-dlp: code {lauf.returncode}"
         if gefunden is not None and gefunden.is_file():
-            self.log(f"Stream geladen: {gefunden.name}", "success")
+            self.log(f"Stream downloaded: {gefunden.name}", "success")
             return gefunden, "fertig", ""
-        text = "yt-dlp meldete Erfolg, die Datei ist aber nicht auffindbar"
+        text = "yt-dlp reported success, but the file cannot be found"
         self.log(f"{text}: {url[:80]}", "warning")
         return None, "fehler", text
 
@@ -5153,7 +5153,7 @@ class UniversalWebScraper:
         try:
             geerbt = prozesse.aufraeumen(f"{prozesse.MARKER}{os.sep}{os.getpid()}-")
             if geerbt:
-                self.log(f"{geerbt} hängende Renderbrowser beendet", "warning")
+                self.log(f"Closed {geerbt} hung render browsers", "warning")
         except Exception:
             pass
 

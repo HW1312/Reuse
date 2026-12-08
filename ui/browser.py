@@ -662,21 +662,21 @@ class BrowserView(QWebEngineView):
         else:
             abspielen = lambda u=video: self._panel.request_video_player(u)  # noqa: E731
         if video or gefunden:
-            eigene.append(("play", "Video im Player öffnen",
+            eigene.append(("play", "Open video in player",
                            lambda: (self._panel.seitenvideo_anhalten(self), abspielen())))
         if video:
-            eigene.append(("plus", "Video in den Sammelkorb legen",
+            eigene.append(("plus", "Add video to basket",
                            lambda u=video: self._panel.korb_einlegen.emit([u])))
 
         bild = self._bild_url()
         if bild:
-            eigene.append(("image", "Bild in neuem Tab öffnen",
+            eigene.append(("image", "Open image in new tab",
                            lambda u=bild: self._panel.open_url(u, new_tab=True)))
-            eigene.append(("download", "Bild in den Zielordner laden",
+            eigene.append(("download", "Download image to target folder",
                            lambda u=bild: self._panel.medien_laden.emit([u])))
-            eigene.append(("plus", "In den Sammelkorb legen",
+            eigene.append(("plus", "Add to basket",
                            lambda u=bild: self._panel.korb_einlegen.emit([u])))
-            eigene.append(("search", "Bild-Adresse scannen",
+            eigene.append(("search", "Scan image address",
                            lambda u=bild: self._panel.scan_requested.emit(u)))
 
         # Für Bild *und* Video: die Frage „warum fehlt das im Scan?" stellt sich
@@ -684,13 +684,13 @@ class BrowserView(QWebEngineView):
         # Adresse liegt schon vor, man muss sie nirgends hinkopieren.
         pruefling = bild or video
         if pruefling:
-            eigene.append(("help-circle", "Würde der Scanner das nehmen?",
+            eigene.append(("help-circle", "Would the scanner pick this up?",
                            lambda u=pruefling: self._panel.pruefung_angefragt.emit(u)))
 
         auswahl = (self.selectedText() or "").strip()
         if auswahl:
             kurz = auswahl if len(auswahl) <= 28 else auswahl[:25] + "…"
-            eigene.append(("search", f'„{kurz}" im Web suchen',
+            eigene.append(("search", f'Search the web for “{kurz}”',
                            lambda t=auswahl: self._panel.suche_starten(t)))
 
         seite = self.url().toString()
@@ -698,15 +698,15 @@ class BrowserView(QWebEngineView):
             # Für den Player, der den Rechtsklick selbst behält: von hier aus
             # (neben dem Player) wählen, dann auf ihn klicken.
             if not (video or gefunden):
-                eigene.append(("play", "Video auf der Seite wählen …\tAlt+V",
+                eigene.append(("play", "Pick video on page …\tAlt+V",
                                self._panel.video_waehlen))
-            eigene.append(("image", "Alle Bilder dieser Seite übernehmen",
+            eigene.append(("image", "Take all images on this page",
                            lambda: self._seiten_bilder_sammeln(in_korb=False)))
-            eigene.append(("plus", "Alle Bilder dieser Seite in den Sammelkorb",
+            eigene.append(("plus", "Add all images on this page to basket",
                            lambda: self._seiten_bilder_sammeln(in_korb=True)))
-            eigene.append(("search", "Diese Seite scannen",
+            eigene.append(("search", "Scan this page",
                            lambda u=seite: self._panel.scan_requested.emit(u)))
-            eigene.append(("copy", "Seiten-Adresse kopieren",
+            eigene.append(("copy", "Copy page address",
                            lambda u=seite: QGuiApplication.clipboard().setText(u)))
 
         zuerst = menu.actions()[0] if menu.actions() else None
@@ -730,15 +730,15 @@ class BrowserView(QWebEngineView):
     def _sperr_untermenue(self, menu, vor, url):
         """„Sperren ▸ dauerhaft / nur hier / nur in diesem Scan"."""
         symbol = self._panel._menu_icon("slash")
-        unter = QMenu("Adresse sperren", menu)
+        unter = QMenu("Block address", menu)
         unter.setIcon(symbol)
         wirt = seiten_schluessel(self.url().toString())
-        unter.addAction(symbol, "… dauerhaft",
+        unter.addAction(symbol, "… permanently",
                         lambda: self._panel.sperren_angefragt.emit(url, "dauerhaft"))
         if wirt:
-            unter.addAction(self._panel._menu_icon("globe"), f"… nur auf {wirt}",
+            unter.addAction(self._panel._menu_icon("globe"), f"… only on {wirt}",
                             lambda: self._panel.sperren_angefragt.emit(url, "seite"))
-        unter.addAction(self._panel._menu_icon("clock"), "… nur in diesem Scan",
+        unter.addAction(self._panel._menu_icon("clock"), "… only in this scan",
                         lambda: self._panel.sperren_angefragt.emit(url, "scan"))
         menu.insertMenu(vor, unter)
 
@@ -813,7 +813,7 @@ class SecurityButton(GhostIconButton):
     """
 
     def __init__(self, on_click=None):
-        super().__init__("info", "Seiten-Info", size=14, on_click=on_click)
+        super().__init__("info", "Site info", size=14, on_click=on_click)
         self.setObjectName("omniboxIcon")
         self._state_color = None
         self._refresh_icon()
@@ -898,10 +898,10 @@ class BrowserPanel(QWidget):
         # (Navigation, Omnibox, Icons rechts) rückt so einen Tick nach oben.
         bl = hbox(bar, margins=(SP_2, SP_1, SP_2, SP_2), spacing=SP_1)
 
-        self.btn_back = GhostIconButton("arrow-left", "Zurück  (Alt+←)", on_click=self._go_back)
-        self.btn_forward = GhostIconButton("arrow-right", "Vorwärts  (Alt+→)", on_click=self._go_forward)
-        self.btn_reload = GhostIconButton("refresh", "Neu laden  (F5)", on_click=self._reload_or_stop)
-        self.btn_home = GhostIconButton("home", "Startseite", on_click=self.go_home)
+        self.btn_back = GhostIconButton("arrow-left", "Back  (Alt+←)", on_click=self._go_back)
+        self.btn_forward = GhostIconButton("arrow-right", "Forward  (Alt+→)", on_click=self._go_forward)
+        self.btn_reload = GhostIconButton("refresh", "Reload  (F5)", on_click=self._reload_or_stop)
+        self.btn_home = GhostIconButton("home", "Home page", on_click=self.go_home)
         for b in (self.btn_back, self.btn_forward, self.btn_reload, self.btn_home):
             b.setObjectName("navIcon")
             bl.addWidget(b)
@@ -916,7 +916,7 @@ class BrowserPanel(QWidget):
 
         self.address = QLineEdit()
         self.address.setObjectName("omniboxInput")
-        self.address.setPlaceholderText("Suchen oder Adresse eingeben")
+        self.address.setPlaceholderText("Search or type address")
         self.address.returnPressed.connect(self._navigate_from_address)
         ol.addWidget(self.address, 1)
 
@@ -941,19 +941,19 @@ class BrowserPanel(QWidget):
         self._pin_buttons = []
         bl.addWidget(self.ext_bar)
 
-        self.btn_extensions = GhostIconButton("puzzle", "Erweiterungen  (Strg+E)",
+        self.btn_extensions = GhostIconButton("puzzle", "Extensions  (Ctrl+E)",
                                               on_click=lambda: self._show_extensions_popup())
         # Öffnet direkt das Proxy-Fenster: das ist die einzige Stelle, an der
         # Proxys gesteuert werden. Ein Zwischenmenü hier hätte denselben
         # Zustand ein zweites Mal angezeigt.
-        self.btn_proxy = GhostIconButton("route", "Proxys  (Strg+P)",
+        self.btn_proxy = GhostIconButton("route", "Proxies  (Ctrl+P)",
                                          on_click=self.proxies_requested.emit)
         # Der Korb steht in der Leiste, nicht im Menü: seine Zahl ist der
         # eigentliche Inhalt. Ein Korb, in den man hineinsehen muss, um zu
         # wissen, ob etwas drin ist, hätte den halben Nutzen.
-        self.btn_korb = GhostIconButton("shopping-bag", "Sammelkorb",
+        self.btn_korb = GhostIconButton("shopping-bag", "Basket",
                                         on_click=self.korb_oeffnen.emit)
-        self.btn_menu = GhostIconButton("more", "Menü", on_click=self._show_main_menu)
+        self.btn_menu = GhostIconButton("more", "Menu", on_click=self._show_main_menu)
         for b in (self.btn_extensions, self.btn_korb, self.btn_proxy, self.btn_menu):
             b.setObjectName("navIcon")
             bl.addWidget(b)
@@ -1018,38 +1018,38 @@ class BrowserPanel(QWidget):
     def _show_main_menu(self):
         """Das ⋮-Menü — Aufbau an Chrome angelehnt."""
         menu = QMenu(self)
-        menu.addAction(self._menu_icon("plus"), "Neuer Tab\tStrg+T",
+        menu.addAction(self._menu_icon("plus"), "New tab\tCtrl+T",
                        lambda: self.new_tab_page())
         menu.addSeparator()
-        menu.addAction(self._menu_icon("clock"), "Verlauf\tStrg+H",
+        menu.addAction(self._menu_icon("clock"), "History\tCtrl+H",
                        self.history_requested.emit)
-        menu.addAction(self._menu_icon("download"), "Downloads\tStrg+J",
+        menu.addAction(self._menu_icon("download"), "Downloads\tCtrl+J",
                        self.downloads_requested.emit)
-        menu.addAction(self._menu_icon("puzzle"), "Erweiterungen\tStrg+E",
+        menu.addAction(self._menu_icon("puzzle"), "Extensions\tCtrl+E",
                        lambda: self._show_extensions_popup())
-        menu.addAction(self._menu_icon("shield"), "Proxys\tStrg+P",
+        menu.addAction(self._menu_icon("shield"), "Proxies\tCtrl+P",
                        self.proxies_requested.emit)
         menu.addSeparator()
 
         zoom = menu.addMenu("Zoom")
         view = self.current_view()
         level = int((view.zoomFactor() if view else 1.0) * 100)
-        zoom.addAction(f"Aktuell: {level} %").setEnabled(False)
+        zoom.addAction(f"Current: {level} %").setEnabled(False)
         zoom.addSeparator()
-        zoom.addAction(self._menu_icon("zoom-in"), "Vergrössern\tStrg++",
+        zoom.addAction(self._menu_icon("zoom-in"), "Zoom in\tCtrl++",
                        lambda: self._zoom(0.1))
-        zoom.addAction(self._menu_icon("zoom-out"), "Verkleinern\tStrg+-",
+        zoom.addAction(self._menu_icon("zoom-out"), "Zoom out\tCtrl+-",
                        lambda: self._zoom(-0.1))
-        zoom.addAction("Zurücksetzen\tStrg+0", lambda: self._set_zoom(1.0))
+        zoom.addAction("Reset\tCtrl+0", lambda: self._set_zoom(1.0))
 
-        menu.addAction(self._menu_icon("search"), "Auf Seite suchen …\tStrg+F",
+        menu.addAction(self._menu_icon("search"), "Find on page …\tCtrl+F",
                        self._prompt_find)
-        menu.addAction(self._menu_icon("play"), "Video auf der Seite wählen …\tAlt+V",
+        menu.addAction(self._menu_icon("play"), "Pick video on page …\tAlt+V",
                        self.video_waehlen)
         menu.addSeparator()
-        menu.addAction(self._menu_icon("trash"), "Browserdaten löschen …\tStrg+Shift+Entf",
+        menu.addAction(self._menu_icon("trash"), "Clear browsing data …\tCtrl+Shift+Del",
                        self.settings_requested.emit)
-        menu.addAction(self._menu_icon("sliders"), "Browser-Einstellungen …",
+        menu.addAction(self._menu_icon("sliders"), "Browser settings …",
                        self.settings_requested.emit)
         menu.exec(self.btn_menu.mapToGlobal(self.btn_menu.rect().bottomLeft()))
 
@@ -1060,16 +1060,16 @@ class BrowserPanel(QWidget):
         menu = QMenu(self)
 
         if not self.filters.enabled:
-            menu.addAction("Blocker ist ausgeschaltet").setEnabled(False)
+            menu.addAction("Blocker is off").setEnabled(False)
             menu.addSeparator()
-            menu.addAction(self._menu_icon("shield"), "Blocker einschalten",
+            menu.addAction(self._menu_icon("shield"), "Turn on blocker",
                            lambda: self._set_blocker_enabled(True))
             menu.exec(anchor.mapToGlobal(anchor.rect().bottomLeft()))
             return
 
         counts = self._interceptor.counts_for(host) if self._interceptor else {}
         total = sum(counts.values())
-        header = menu.addAction(f"{total} Anfragen auf {host or 'dieser Seite'} blockiert")
+        header = menu.addAction(f"{total} requests blocked on {host or 'this page'}")
         header.setEnabled(False)
         if counts:
             menu.addSeparator()
@@ -1081,15 +1081,15 @@ class BrowserPanel(QWidget):
         menu.addSeparator()
         allowed = self.filters.is_allowlisted(host)
         if allowed:
-            menu.addAction(self._menu_icon("shield"), "Blocker hier wieder aktivieren",
+            menu.addAction(self._menu_icon("shield"), "Resume blocker here",
                            lambda: self._toggle_site_allow(host, False))
         else:
-            menu.addAction(self._menu_icon("slash"), "Auf dieser Seite pausieren",
+            menu.addAction(self._menu_icon("slash"), "Pause on this site",
                            lambda: self._toggle_site_allow(host, True))
-        menu.addAction(self._menu_icon("power"), "Blocker ganz ausschalten",
+        menu.addAction(self._menu_icon("power"), "Turn off blocker completely",
                        lambda: self._set_blocker_enabled(False))
         menu.addSeparator()
-        menu.addAction(self._menu_icon("sliders"), "Blocker-Einstellungen …",
+        menu.addAction(self._menu_icon("sliders"), "Blocker settings …",
                        self.extensions_requested.emit)
         menu.exec(anchor.mapToGlobal(anchor.rect().bottomLeft()))
 
@@ -1098,9 +1098,9 @@ class BrowserPanel(QWidget):
             return
         self.filters.seite_erlauben(host, allow)
         if allow:
-            self.status_message.emit(f"Blocker auf {host} pausiert", "info")
+            self.status_message.emit(f"Blocker paused on {host}", "info")
         else:
-            self.status_message.emit(f"Blocker auf {host} wieder aktiv", "success")
+            self.status_message.emit(f"Blocker active again on {host}", "success")
         self.blocker_changed.emit()
         view = self.current_view()
         if view:
@@ -1108,7 +1108,7 @@ class BrowserPanel(QWidget):
 
     def _prompt_find(self):
         from PySide6.QtWidgets import QInputDialog
-        text, ok = QInputDialog.getText(self, "Auf Seite suchen", "Suchbegriff:")
+        text, ok = QInputDialog.getText(self, "Find on page", "Search term:")
         view = self.current_view()
         if ok and view:
             view.findText(text)
@@ -1132,12 +1132,12 @@ class BrowserPanel(QWidget):
 
     def _blocker_summary(self):
         if not self.filters.enabled:
-            return "Aus"
+            return "Off"
         host = self._current_host()
         if self.filters.is_allowlisted(host):
-            return f"Auf {host} pausiert"
+            return f"Paused on {host}"
         total = self._interceptor.total_for(host) if self._interceptor else 0
-        return f"{total} Anfragen hier blockiert · {self.filters.rule_count()} Regeln"
+        return f"{total} requests blocked here · {self.filters.rule_count()} rules"
 
     def _show_extensions_popup(self, anchor=None):
         """Öffnet das Panel — oder schliesst es, wenn es schon offen ist."""
@@ -1187,7 +1187,7 @@ class BrowserPanel(QWidget):
         # nichts — injiziert wird beim Laden. Ohne Hinweis wirkt das kaputt.
         if disabled != vorher:
             self.status_message.emit(
-                "Userscripts geändert — wirkt beim nächsten Laden der Seite", "info")
+                "Userscripts changed — takes effect the next time the page loads", "info")
 
     def _set_blocker_enabled(self, enabled):
         self.filters.enabled = bool(enabled)
@@ -1199,7 +1199,7 @@ class BrowserPanel(QWidget):
             "extensions_pinned": list(self._pinned),
         })
         self.status_message.emit(
-            "Blocker eingeschaltet" if enabled else "Blocker ausgeschaltet",
+            "Blocker turned on" if enabled else "Blocker turned off",
             "success" if enabled else "info")
         view = self.current_view()
         if view:
@@ -1218,13 +1218,13 @@ class BrowserPanel(QWidget):
         for ident in self._pinned:
             if ident == BLOCKER_ID:
                 btn = GhostIconButton("shield" if self.filters.enabled else "slash",
-                                      f"Werbe- & Trackerblocker — {self._blocker_summary()}")
+                                      f"Ad & tracker blocker — {self._blocker_summary()}")
                 btn.clicked.connect(lambda _=False, b=btn: self._show_shield_menu(b))
             else:
                 script = self._script_by_file(ident)
                 if script is None:
                     continue
-                state = "aktiv" if script.enabled else "aus"
+                state = "on" if script.enabled else "off"
                 btn = GhostIconButton(icons.resolve(script.icon_name),
                                       f"{script.name} — {state}")
                 btn.clicked.connect(
@@ -1247,15 +1247,15 @@ class BrowserPanel(QWidget):
             desc.setEnabled(False)
         menu.addSeparator()
         if script.enabled:
-            menu.addAction(self._menu_icon("pause"), "Deaktivieren",
+            menu.addAction(self._menu_icon("pause"), "Turn off",
                            lambda: self._set_script_enabled(script, False))
         else:
-            menu.addAction(self._menu_icon("check"), "Aktivieren",
+            menu.addAction(self._menu_icon("check"), "Turn on",
                            lambda: self._set_script_enabled(script, True))
-        menu.addAction(self._menu_icon("pin"), "Von der Leiste lösen",
+        menu.addAction(self._menu_icon("pin"), "Unpin from toolbar",
                        lambda: self._unpin(script.filename))
         menu.addSeparator()
-        menu.addAction(self._menu_icon("sliders"), "Erweiterungen verwalten …",
+        menu.addAction(self._menu_icon("sliders"), "Manage extensions …",
                        self.extensions_requested.emit)
         menu.exec(btn.mapToGlobal(btn.rect().bottomLeft()))
 
@@ -1269,7 +1269,7 @@ class BrowserPanel(QWidget):
             "blocker_enabled": self.filters.enabled,
         })
         self.status_message.emit(
-            f"{script.name} {'aktiv' if enabled else 'deaktiviert'}",
+            f"{script.name} {'turned on' if enabled else 'turned off'}",
             "success" if enabled else "info")
 
     def _unpin(self, ident):
@@ -1398,7 +1398,7 @@ class BrowserPanel(QWidget):
             QNetworkProxy.setApplicationProxy(QNetworkProxy(QNetworkProxy.NoProxy))
             self._sync_proxy_button()
             if announce:
-                self.status_message.emit("Browser: direkte Verbindung (ohne Proxy)", "info")
+                self.status_message.emit("Browser: direct connection (no proxy)", "info")
             return None
 
         kind = QNetworkProxy.Socks5Proxy if proxy.scheme.startswith("socks") \
@@ -1410,16 +1410,16 @@ class BrowserPanel(QWidget):
         QNetworkProxy.setApplicationProxy(qproxy)
         self._sync_proxy_button()
         if announce:
-            self.status_message.emit(f"Browser nutzt Proxy {proxy.host}:{proxy.port}", "info")
+            self.status_message.emit(f"Browser is using proxy {proxy.host}:{proxy.port}", "info")
         return proxy
 
     def _sync_proxy_button(self):
         """Symbol bleibt gleich, der aktive Zustand wird eingefärbt."""
         proxy = self._active_proxy
         if proxy is None:
-            self.btn_proxy.setToolTip("Kein Proxy aktiv — klicken zum Verwalten")
+            self.btn_proxy.setToolTip("No proxy active — click to manage")
         else:
-            self.btn_proxy.setToolTip(f"Aktiver Proxy: {proxy.label}\nKlicken öffnet das Proxy-Menü")
+            self.btn_proxy.setToolTip(f"Active proxy: {proxy.label}\nClick to open the proxy menu")
         self.btn_proxy.setProperty("active", "true" if proxy else "false")
         self.btn_proxy.style().unpolish(self.btn_proxy)
         self.btn_proxy.style().polish(self.btn_proxy)
@@ -1433,7 +1433,7 @@ class BrowserPanel(QWidget):
         if path:
             self._download_dir = Path(path)
 
-    def new_tab(self, url=None, focus=True, label="Neuer Tab"):
+    def new_tab(self, url=None, focus=True, label="New tab"):
         view = BrowserView(self)
         index = self.tabs.addTab(view, label)
         self._attach_close_button(index)
@@ -1464,7 +1464,7 @@ class BrowserPanel(QWidget):
             self.address.setText(qurl.toString())
         return view
 
-    def open_html(self, html, title="Vorschau", base_url=None, new_tab=False, focus=True):
+    def open_html(self, html, title="Preview", base_url=None, new_tab=False, focus=True):
         """Rendert HTML direkt in der App (Karten, Medien-Vorschauen, Reports)."""
         view = self.current_view()
         if new_tab or view is None:
@@ -1485,7 +1485,7 @@ class BrowserPanel(QWidget):
         am Symbol würde bei dreistelligen Körben über den Rand laufen.
         """
         self.btn_korb.setToolTip(
-            "Sammelkorb — leer" if not anzahl else f"Sammelkorb — {anzahl} Stück")
+            "Basket — empty" if not anzahl else f"Basket — {anzahl} items")
 
     def current_url(self):
         """Adresse des offenen Tabs — leer, wenn keiner offen ist.
@@ -1524,8 +1524,8 @@ class BrowserPanel(QWidget):
             seite = str(daten.get("seite") or "") or page.url().toString()
             self.video_requested.emit(src, seite)
             self.status_message.emit(
-                "Video läuft im eingebauten Browser nicht (meist fehlt H.264) "
-                "— es spielt im Qt-Player", "info")
+                "Video doesn't play in the built-in browser (usually missing H.264) "
+                "— playing it in the Qt player", "info")
             return
 
         # Nur ein Hinweis je Seite, und nur im Tab, den man gerade ansieht. Auf
@@ -1535,8 +1535,8 @@ class BrowserPanel(QWidget):
             return
         self._codec_hinweise.add(oben)
         self.status_message.emit(
-            "Ein Video auf dieser Seite läuft im eingebauten Browser nicht "
-            "(meist fehlt H.264) — ein Klick darauf spielt es im Qt-Player", "info")
+            "A video on this page doesn't play in the built-in browser "
+            "(usually missing H.264) — click it to play it in the Qt player", "info")
 
     # -- Videofinder (siehe `_videofinder`) ---------------------------------
 
@@ -1547,7 +1547,7 @@ class BrowserPanel(QWidget):
         zweiter Aufruf bricht ab — dasselbe Tastenkürzel schaltet hin und her.
         """
         if self._waehlt is not None:
-            self._waehlen_beenden("Videosuche abgebrochen")
+            self._waehlen_beenden("Video picking canceled")
             return
         view = self.current_view()
         if view is None or not view.url().toString().startswith(("http://", "https://")):
@@ -1555,7 +1555,7 @@ class BrowserPanel(QWidget):
         self._waehlt = view
         self._esc.setEnabled(True)
         self._finder(view, "an")
-        self.status_message.emit("Video auf der Seite anklicken — Esc bricht ab", "info")
+        self.status_message.emit("Click a video on the page — Esc to cancel", "info")
 
     def _waehlen_beenden(self, meldung=None):
         view, self._waehlt = self._waehlt, None
@@ -1607,10 +1607,10 @@ class BrowserPanel(QWidget):
         if view is not self._waehlt:
             return
         if art == "abbruch":
-            self._waehlen_beenden("Videosuche abgebrochen")
+            self._waehlen_beenden("Video picking canceled")
         elif art == "gewaehlt" and not video:
             self.status_message.emit(
-                "Da ist kein Video — auf das Bild des Players klicken, oder Esc", "warning")
+                "There's no video here — click on the player's picture, or press Esc", "warning")
         elif art == "gewaehlt":
             self._waehlen_beenden()
             self.video_uebernehmen(page, video)
@@ -1624,8 +1624,8 @@ class BrowserPanel(QWidget):
             return
         self._menue_hinweise.add(wirt)
         self.status_message.emit(
-            "Der Player hat ein eigenes Menü — Umschalt + Rechtsklick zeigt unseres, "
-            "Alt+V wählt ein Video direkt", "info")
+            "The player has its own menu — Shift + right-click shows ours, "
+            "Alt+V picks a video directly", "info")
 
     def video_uebernehmen(self, page, video):
         """Ein Video, das der Finder gemeldet hat, an den Player reichen.
@@ -1660,7 +1660,7 @@ class BrowserPanel(QWidget):
             view.setHtml(self._home_html_provider(), QUrl("about:blank"))
             idx = self.tabs.indexOf(view)
             if idx >= 0:
-                self.tabs.setTabText(idx, "Start")
+                self.tabs.setTabText(idx, "Home")
         else:
             view.setUrl(QUrl("https://duckduckgo.com"))
 
@@ -1790,7 +1790,7 @@ class BrowserPanel(QWidget):
     def _on_title(self, view, title):
         idx = self.tabs.indexOf(view)
         if idx >= 0:
-            self.tabs.setTabText(idx, self._short(title or "Neuer Tab"))
+            self.tabs.setTabText(idx, self._short(title or "New tab"))
             self.tabs.setTabToolTip(idx, title or "")
         if self._is_current(view):
             self.title_changed.emit(title or "")
@@ -1813,13 +1813,13 @@ class BrowserPanel(QWidget):
         c = self._colors or {}
         if url.startswith("https://"):
             name, color = "lock", c.get("success", "#35c88f")
-            tip = "Verbindung ist verschlüsselt (HTTPS)\nKlicken für Seiten-Info"
+            tip = "Connection is secure (HTTPS)\nClick for site info"
         elif url.startswith("http://"):
             name, color = "alert", c.get("warning", "#e2b04a")
-            tip = "Unverschlüsselte Verbindung (HTTP)\nKlicken für Seiten-Info"
+            tip = "Connection is not secure (HTTP)\nClick for site info"
         else:
             name, color = "info", c.get("text_dim", "#5d6b80")
-            tip = "Interne Seite\nKlicken für Seiten-Info"
+            tip = "Internal page\nClick for site info"
         self.btn_security.set_state(name, color, tip)
 
     def _show_site_info(self):
@@ -1836,34 +1836,34 @@ class BrowserPanel(QWidget):
 
         if url.startswith("https://"):
             kopf = menu.addAction(icons.icon("lock", c.get("success", "#35c88f"), 15),
-                                  f"{host} — Verbindung ist verschlüsselt")
+                                  f"{host} — Connection is secure")
             kopf.setEnabled(False)
         elif url.startswith("http://"):
             kopf = menu.addAction(icons.icon("alert", c.get("warning", "#e2b04a"), 15),
-                                  f"{host} — Verbindung ist nicht verschlüsselt")
+                                  f"{host} — Connection is not secure")
             kopf.setEnabled(False)
-            hinweis = menu.addAction("   Eingaben auf dieser Seite können mitgelesen werden")
+            hinweis = menu.addAction("   Information you enter on this site could be read by others")
             hinweis.setEnabled(False)
         else:
             kopf = menu.addAction(self._menu_icon("info"),
-                                  "Interne Seite — von dieser App erzeugt")
+                                  "Internal page — generated by this app")
             kopf.setEnabled(False)
 
         menu.addSeparator()
         if self.filters.enabled and self._interceptor is not None and host:
             anzahl = self._interceptor.total_for(self._current_host())
             menu.addAction(self._menu_icon("shield"),
-                           f"{anzahl} Anfragen blockiert — Details …",
+                           f"{anzahl} requests blocked — details …",
                            lambda: self._show_shield_menu(self.btn_security))
         else:
-            menu.addAction(self._menu_icon("shield"), "Blocker-Status …",
+            menu.addAction(self._menu_icon("shield"), "Blocker status …",
                            lambda: self._show_shield_menu(self.btn_security))
 
         if url and not url.startswith("about:"):
-            menu.addAction(self._menu_icon("copy"), "Seiten-Adresse kopieren",
+            menu.addAction(self._menu_icon("copy"), "Copy page address",
                            lambda u=url: QGuiApplication.clipboard().setText(u))
         menu.addSeparator()
-        menu.addAction(self._menu_icon("trash"), "Browserdaten löschen …",
+        menu.addAction(self._menu_icon("trash"), "Clear browsing data …",
                        self.settings_requested.emit)
         menu.exec(self.btn_security.mapToGlobal(self.btn_security.rect().bottomLeft()))
 
@@ -1871,7 +1871,7 @@ class BrowserPanel(QWidget):
         """Zeigt die Zahl blockierter Anfragen der aktuellen Seite."""
         if not self.filters.enabled or self._interceptor is None:
             self.lbl_blocked.hide()
-            self.btn_shield.setToolTip("Blocker ist aus")
+            self.btn_shield.setToolTip("Blocker is off")
             self.btn_shield.set_icon_name("shield")
             return
 
@@ -1879,12 +1879,12 @@ class BrowserPanel(QWidget):
         if self.filters.is_allowlisted(host):
             self.lbl_blocked.hide()
             self.btn_shield.set_icon_name("slash")
-            self.btn_shield.setToolTip(f"Blocker auf {host} pausiert")
+            self.btn_shield.setToolTip(f"Blocker paused on {host}")
             return
 
         total = self._interceptor.total_for(host)
         self.btn_shield.set_icon_name("shield")
-        self.btn_shield.setToolTip(f"{total} Anfragen auf dieser Seite blockiert")
+        self.btn_shield.setToolTip(f"{total} requests blocked on this page")
         if total:
             self.lbl_blocked.setText(str(total))
             self.lbl_blocked.show()
@@ -1902,7 +1902,7 @@ class BrowserPanel(QWidget):
             self.progress.setValue(2)
             self.progress.show()
             self.btn_reload.set_icon_name("x")
-            self.btn_reload.setToolTip("Laden abbrechen")
+            self.btn_reload.setToolTip("Stop loading")
 
     def _on_load_progress(self, view, value):
         if self._is_current(view):
@@ -1913,7 +1913,7 @@ class BrowserPanel(QWidget):
             self.progress.hide()
             self.progress.setValue(0)
             self.btn_reload.set_icon_name("refresh")
-            self.btn_reload.setToolTip("Neu laden  (F5)")
+            self.btn_reload.setToolTip("Reload  (F5)")
             self._sync_shield()
         if ok and self.history is not None:
             self.history.add(view.url().toString(), view.title())
@@ -1921,7 +1921,7 @@ class BrowserPanel(QWidget):
         if not ok and self._is_current(view):
             url = view.url().toString()
             if url and not url.startswith("about:"):
-                self.status_message.emit(f"Seite konnte nicht geladen werden: {self._host(url)}", "warning")
+                self.status_message.emit(f"Page couldn't be loaded: {self._host(url)}", "warning")
 
     def _on_tab_changed(self, index):
         if self._waehlt is not None:
@@ -1954,21 +1954,21 @@ class BrowserPanel(QWidget):
             name = item.downloadFileName()
             if self.downloads is not None:
                 self.downloads.add(name, target / name, item.url().toString())
-            self.status_message.emit(f"Download gestartet: {name}", "info")
+            self.status_message.emit(f"Download started: {name}", "info")
             item.isFinishedChanged.connect(lambda it=item: self._on_download_finished(it))
         except Exception as e:
-            self.status_message.emit(f"Download fehlgeschlagen: {e}", "error")
+            self.status_message.emit(f"Download failed: {e}", "error")
 
     def _on_download_finished(self, item):
         name = item.downloadFileName()
         if item.state() == QWebEngineDownloadRequest.DownloadCompleted:
             if self.downloads is not None:
                 self.downloads.finish(name, "fertig", item.receivedBytes())
-            self.status_message.emit(f"Gespeichert: {name}", "success")
+            self.status_message.emit(f"Saved: {name}", "success")
         elif item.state() == QWebEngineDownloadRequest.DownloadInterrupted:
             if self.downloads is not None:
                 self.downloads.finish(name, "abgebrochen")
-            self.status_message.emit(f"Download abgebrochen: {name}", "warning")
+            self.status_message.emit(f"Download canceled: {name}", "warning")
 
     # -- Kleinkram ---------------------------------------------------------
 
@@ -2034,7 +2034,7 @@ class BrowserPanel(QWidget):
         self._esc = QShortcut(QKeySequence("Esc"), self)
         self._esc.setContext(Qt.WidgetWithChildrenShortcut)
         self._esc.setEnabled(False)
-        self._esc.activated.connect(lambda: self._waehlen_beenden("Videosuche abgebrochen"))
+        self._esc.activated.connect(lambda: self._waehlen_beenden("Video picking canceled"))
 
     # -- Theme -------------------------------------------------------------
 

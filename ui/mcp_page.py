@@ -51,11 +51,11 @@ class GroupRow(QFrame):
         kopf = hbox(spacing=SP_2)
         kopf.addWidget(Label(gruppe["name"], role="permName"))
         anzahl = tool_count(gruppe["id"])
-        kopf.addWidget(Badge(f"{anzahl} Werkzeug{'e' if anzahl != 1 else ''}", "neutral"))
+        kopf.addWidget(Badge(f"{anzahl} tool{'s' if anzahl != 1 else ''}", "neutral"))
         if gruppe["level"] == LEVEL_ACT:
-            kopf.addWidget(Badge("handelt in deinem Namen", "warning"))
+            kopf.addWidget(Badge("acts in your name", "warning"))
         elif gruppe["level"] == LEVEL_WRITE:
-            kopf.addWidget(Badge("schreibt Dateien", "warning"))
+            kopf.addWidget(Badge("writes files", "warning"))
         kopf.addStretch(1)
         text.addLayout(kopf)
 
@@ -114,20 +114,20 @@ class McpPage(QWidget):
         card = Card("Server", padding=SP_4, spacing=SP_3)
 
         kopf = hbox(spacing=SP_3)
-        self.switch_server = Switch(False, tooltip="MCP-Server ein- und ausschalten")
+        self.switch_server = Switch(False, tooltip="Turn the MCP server on or off")
         self.switch_server.toggled.connect(self._toggle_server)
         kopf.addWidget(self.switch_server)
-        self.lbl_status = Label("Aus", role="permName")
+        self.lbl_status = Label("Off", role="permName")
         kopf.addWidget(self.lbl_status)
         kopf.addStretch(1)
-        self.badge_freigabe = Badge("0 Werkzeuge frei", "neutral")
+        self.badge_freigabe = Badge("0 tools permitted", "neutral")
         kopf.addWidget(self.badge_freigabe)
         card.add_layout(kopf)
 
         card.add(Label(
-            "Lässt Claude Code (oder einen anderen MCP-Client) auf die laufende "
-            "App zugreifen. Der Server lauscht ausschliesslich auf 127.0.0.1 und "
-            "verlangt das Token unten — aus dem Netz ist er nicht erreichbar.",
+            "Lets Claude Code (or another MCP client) access the running app. "
+            "The server listens only on 127.0.0.1 and requires the token "
+            "below — it cannot be reached from the network.",
             role="hint", wrap=True))
 
         zeile = hbox(spacing=SP_2)
@@ -141,31 +141,31 @@ class McpPage(QWidget):
         self.txt_token = QLineEdit()
         self.txt_token.setReadOnly(True)
         zeile.addWidget(self.txt_token, 1)
-        zeile.addWidget(IconButton("refresh", "Neues Token erzeugen",
+        zeile.addWidget(IconButton("refresh", "Generate new token",
                                    on_click=self._neues_token))
         card.add_layout(zeile)
 
-        card.add(Label("So verbindet sich Claude Code:", role="hint"))
+        card.add(Label("How to connect Claude Code:", role="hint"))
         befehl = hbox(spacing=SP_2)
         self.txt_befehl = QLineEdit()
         self.txt_befehl.setReadOnly(True)
         self.txt_befehl.setObjectName("mcpCommand")
         befehl.addWidget(self.txt_befehl, 1)
-        befehl.addWidget(Button("Kopieren", "copy", on_click=self._kopiere_befehl))
+        befehl.addWidget(Button("Copy", "copy", on_click=self._kopiere_befehl))
         card.add_layout(befehl)
         return card
 
     # -- Karte: Berechtigungen -------------------------------------------
 
     def _card_permissions(self):
-        card = Card("Was darf ein verbundener Client?", padding=SP_4, spacing=SP_3)
+        card = Card("What may a connected client do?", padding=SP_4, spacing=SP_3)
         card.add(Label(
-            "Nichts ist vorausgewählt. Jede Gruppe einzeln freigeben — "
-            "Änderungen gelten sofort, auch bei laufendem Server.",
+            "Nothing is preselected. Grant each group individually — "
+            "changes take effect immediately, even while the server is running.",
             role="hint", wrap=True))
 
-        self.btn_alle = Button("Alle", on_click=lambda: self._setze_alle(True))
-        self.btn_keine = Button("Keine", on_click=lambda: self._setze_alle(False))
+        self.btn_alle = Button("All", on_click=lambda: self._setze_alle(True))
+        self.btn_keine = Button("None", on_click=lambda: self._setze_alle(False))
         for b in (self.btn_alle, self.btn_keine):
             b.setProperty("variant", "ghost")
             card.add_action(b)
@@ -181,11 +181,11 @@ class McpPage(QWidget):
     # -- Karte: Protokoll ------------------------------------------------
 
     def _card_log(self):
-        card = Card("Zugriffe", padding=SP_4, spacing=SP_3)
-        card.add_action(Button("Leeren", "trash", on_click=self._leere_log))
+        card = Card("Access log", padding=SP_4, spacing=SP_3)
+        card.add_action(Button("Clear", "trash", on_click=self._leere_log))
 
         self.tbl = QTableWidget(0, 3)
-        self.tbl.setHorizontalHeaderLabels(["Zeit", "", "Vorgang"])
+        self.tbl.setHorizontalHeaderLabels(["Time", "", "Event"])
         self.tbl.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.tbl.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.tbl.setAlternatingRowColors(True)
@@ -198,7 +198,7 @@ class McpPage(QWidget):
         self.tbl.setColumnWidth(1, 26)
         card.add(self.tbl, 1)
 
-        self.lbl_leer = Label("Noch keine Zugriffe.", role="hint")
+        self.lbl_leer = Label("No access yet.", role="hint")
         card.add(self.lbl_leer)
         return card
 
@@ -234,12 +234,12 @@ class McpPage(QWidget):
         frei = self._freigaben()
         anzahl = len(tools_for(frei))
         self.badge_freigabe.setText(
-            f"{anzahl} Werkzeug{'e' if anzahl != 1 else ''} frei")
+            f"{anzahl} tool{'s' if anzahl != 1 else ''} permitted")
         self.badge_freigabe.set_tone("accent" if anzahl else "neutral")
 
         laeuft = self.server is not None and self.server.running
         self.lbl_status.setText(
-            f"Läuft auf 127.0.0.1:{self.spn_port.value()}" if laeuft else "Aus")
+            f"Running on 127.0.0.1:{self.spn_port.value()}" if laeuft else "Off")
         self.spn_port.setEnabled(not laeuft)
 
         token = self.ctx.settings.get("mcp_token", "")
@@ -266,7 +266,7 @@ class McpPage(QWidget):
             return
         port = self.spn_port.value()
         if not port_frei(port):
-            self.ctx.toast(f"Port {port} ist belegt — bitte einen anderen wählen",
+            self.ctx.toast(f"Port {port} is in use — please choose another",
                            "warning")
             self.switch_server.blockSignals(True)
             self.switch_server.setChecked(False)
@@ -288,7 +288,7 @@ class McpPage(QWidget):
             self.server.start()
         except OSError as e:
             self.server = None
-            self.ctx.toast(f"Server liess sich nicht starten: {e}", "error")
+            self.ctx.toast(f"Server could not be started: {e}", "error")
             self.switch_server.blockSignals(True)
             self.switch_server.setChecked(False)
             self.switch_server.blockSignals(False)
@@ -296,9 +296,9 @@ class McpPage(QWidget):
 
         frei = len(self._freigaben())
         if frei == 0:
-            self.ctx.toast("Server läuft — aber keine Gruppe ist freigegeben", "warning")
+            self.ctx.toast("Server is running — but no group is permitted", "warning")
         else:
-            self.ctx.toast(f"MCP-Server läuft auf Port {port}", "success")
+            self.ctx.toast(f"MCP server running on port {port}", "success")
 
     def _stoppe(self):
         if self.server is not None:
@@ -332,13 +332,13 @@ class McpPage(QWidget):
         self.txt_token.setText(token)
         if self.server is not None:
             self.server.token = token
-            self.ctx.toast("Neues Token — verbundene Clients müssen neu angemeldet "
-                           "werden", "warning")
+            self.ctx.toast("New token — connected clients must reconnect",
+                           "warning")
         self._sync()
 
     def _kopiere_befehl(self):
         QGuiApplication.clipboard().setText(self.txt_befehl.text())
-        self.ctx.toast("Befehl kopiert — im Terminal einfügen", "success")
+        self.ctx.toast("Command copied — paste it into a terminal", "success")
 
     # ------------------------------------------------------------------
     # Protokoll

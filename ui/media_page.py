@@ -91,7 +91,7 @@ LEITER_HOEHEN = frozenset({144, 180, 240, 270, 360, 480, 540, 576, 720,
                            1080, 1440, 2160, 4320})
 
 TYPE_ICONS = {"image": "image", "gif": "film", "video": "play"}
-TYPE_LABELS = {"image": "Bild", "gif": "GIF", "video": "Video"}
+TYPE_LABELS = {"image": "Image", "gif": "GIF", "video": "Video"}
 
 # So viel vom Videoanfang reicht für ein Standbild — der Rest bleibt liegen.
 POSTER_BYTES = 6 * 1024 * 1024
@@ -120,16 +120,16 @@ GAENGIGE_AUFLOESUNGEN = {
 def _alter_text(zeit):
     """„vor 3 Minuten", „vor 2 Tagen" — wie alt ist der gemerkte Stand?"""
     if not zeit:
-        return "unbekanntes Alter"
+        return "unknown age"
     sekunden = max(0, int(time.time() - zeit))
     if sekunden < 90:
-        return "gerade eben"
-    for grenze, teiler, name in ((3600, 60, "Minute"), (86400, 3600, "Stunde"),
-                                 (30 * 86400, 86400, "Tag")):
+        return "just now"
+    for grenze, teiler, name in ((3600, 60, "minute"), (86400, 3600, "hour"),
+                                 (30 * 86400, 86400, "day")):
         if sekunden < grenze:
             wert = sekunden // teiler
-            return f"vor {wert} {name}{'n' if wert != 1 else ''}"
-    return f"vor {sekunden // 86400} Tagen"
+            return f"{wert} {name}{'s' if wert != 1 else ''} ago"
+    return f"{sekunden // 86400} days ago"
 
 
 def _ist_seite(item):
@@ -261,7 +261,7 @@ class _StayMenu(QMenu):
         if not schluessel or schluessel == REST:
             return
         klein = QMenu(self)
-        klein.addAction(f"{schluessel} aus der Liste nehmen",
+        klein.addAction(f"Remove {schluessel} from the list",
                         lambda: self.entfernen_angefragt.emit(schluessel))
         klein.exec(event.globalPos())
 
@@ -421,7 +421,7 @@ class MediaPage(QWidget):
 
         row1 = hbox(spacing=SP_2)
         self.url_input = QLineEdit()
-        self.url_input.setPlaceholderText("https://beispiel.ch/galerie — Adresse der Seite, die gescannt werden soll")
+        self.url_input.setPlaceholderText("https://example.com/gallery — address of the page to scan")
         self.url_input.setClearButtonEnabled(True)
         self.url_input.returnPressed.connect(self.start_scan)
         # Beim Tippen mitziehen: das Profil soll schon zu sehen sein, bevor
@@ -434,15 +434,15 @@ class MediaPage(QWidget):
         self.url_input.setCompleter(self._verlauf_vorschlag)
         self._verlauf_vorschlaege_auffrischen()
         row1.addWidget(self.url_input, 1)
-        self.btn_verlauf = IconButton("clock", "Verlauf: zuletzt gescannte Adressen",
+        self.btn_verlauf = IconButton("clock", "History: recently scanned addresses",
                                       on_click=self._verlauf_zeigen)
         row1.addWidget(self.btn_verlauf)
 
         # Kein „Einfügen"-Knopf: Strg+V und das Kontextmenü des Feldes können
         # das ohnehin. Der Platz gehört dem Live-Schalter.
         self.btn_live = Button("Live", "activity", variant="chip",
-                               tooltip="Treffer erscheinen schon während des Scans, "
-                                       "statt erst am Ende auf einen Schlag")
+                               tooltip="Results appear while the scan is running, "
+                                       "instead of all at once at the end")
         self.btn_live.setCheckable(True)
         self.btn_live.setChecked(bool(self.ctx.settings.get("live_results", True)))
         self.btn_live.toggled.connect(self._on_live_toggled)
@@ -453,12 +453,12 @@ class MediaPage(QWidget):
         # sofort auf die Liste — ausgeblendet wird nur, nichts wird verworfen,
         # also ist der Weg zurück ein Klick und kein neuer Scan.
         self.btn_spieler = Button(
-            "Spieler", "play", variant="chip",
-            tooltip="Von zwei Fassungen derselben Aufnahme nur die zeigen, die "
-                    "der Player der Seite abspielt.\nDie andere steht bloss im "
-                    "og:video und im ld+json der Seite — sie ist für "
-                    "Vorschaukarten gedacht,\noft kleiner und häufig mit "
-                    "Wasserzeichen. Ausgeschaltet stehen beide in der Liste.")
+            "Player", "play", variant="chip",
+            tooltip="Of two versions of the same recording, show only the one "
+                    "the page's player plays.\nThe other only appears in the "
+                    "page's og:video and ld+json — it is meant for "
+                    "preview cards,\noften smaller and frequently "
+                    "watermarked. When off, both are listed.")
         self.btn_spieler.setCheckable(True)
         # Vor dem Verbinden setzen: sonst liefe der Umschalter schon los,
         # bevor die Tabelle überhaupt steht.
@@ -466,18 +466,18 @@ class MediaPage(QWidget):
         self.btn_spieler.toggled.connect(self._on_spieler_toggled)
         row1.addWidget(self.btn_spieler)
 
-        self.btn_preview_site = Button("Seite ansehen", "globe", tooltip="Die Seite im eingebauten Browser öffnen",
+        self.btn_preview_site = Button("View page", "globe", tooltip="Open the page in the built-in browser",
                                        on_click=self._preview_site)
         row1.addWidget(self.btn_preview_site)
 
-        self.btn_scan = Button("Scannen", "search", variant="primary", on_click=self.start_scan)
+        self.btn_scan = Button("Scan", "search", variant="primary", on_click=self.start_scan)
         row1.addWidget(self.btn_scan)
         card.add_layout(row1)
 
         card.add_layout(self._build_art_row())
 
         row2 = hbox(spacing=SP_2)
-        row2.addWidget(Label("Zielordner", role="metaKey"))
+        row2.addWidget(Label("Save to", role="metaKey"))
         # Der zuletzt gewählte Zielordner. Früher stand hier bei jedem Start
         # wieder `Downloads\ScrapedContent` — die Wahl galt nur bis zum Beenden.
         self.path_input = QLineEdit(
@@ -493,38 +493,38 @@ class MediaPage(QWidget):
         self.ctx.set_download_dir(self.path_input.text())
         row2.addWidget(self.path_input, 1)
 
-        self.btn_browse = IconButton("folder", "Ordner wählen", on_click=self._browse_folder)
-        self.btn_open_folder = IconButton("external", "Ordner im Explorer zeigen", on_click=self._open_folder)
+        self.btn_browse = IconButton("folder", "Choose folder", on_click=self._browse_folder)
+        self.btn_open_folder = IconButton("external", "Show folder in Explorer", on_click=self._open_folder)
         row2.addWidget(self.btn_browse)
         row2.addWidget(self.btn_open_folder)
 
         row2.addWidget(divider(vertical=True))
-        self.chk_cache = QCheckBox("Smart Cache")
+        self.chk_cache = QCheckBox("Smart cache")
         self.chk_cache.setChecked(bool(self.ctx.settings.get("smart_cache", True)))
         self.chk_cache.setToolTip(
-            "Merkt sich, was auf einer Seite gefunden wurde, und zeigt es beim "
-            "nächsten Mal sofort an — der Scan läuft dahinter weiter und ersetzt "
-            "die Liste.\nAusgeschaltet wird der Zwischenspeicher nicht mehr "
-            "gelesen, aber weiterhin gefüllt.")
+            "Remembers what was found on a page and shows it instantly the "
+            "next time — the scan keeps running in the background and replaces "
+            "the list.\nWhen off, the cache is no longer "
+            "read, but still filled.")
         self.chk_cache.toggled.connect(self._on_cache_toggled)
         row2.addWidget(self.chk_cache)
 
-        self.btn_cache_clear = IconButton("trash", "Zwischenspeicher leeren — diese Seite oder alles", size=14,
+        self.btn_cache_clear = IconButton("trash", "Clear cache — this page or everything", size=14,
                                           on_click=self._clear_cache)
         row2.addWidget(self.btn_cache_clear)
 
-        self.chk_selenium = QCheckBox("JS-Rendering (Selenium)")
-        self.chk_selenium.setToolTip("Langsamer, findet aber Medien, die erst per JavaScript geladen werden")
+        self.chk_selenium = QCheckBox("JS rendering (Selenium)")
+        self.chk_selenium.setToolTip("Slower, but finds media that only load via JavaScript")
         row2.addWidget(self.chk_selenium)
 
-        self.chk_429 = QCheckBox("429 ignorieren")
+        self.chk_429 = QCheckBox("Ignore 429")
         self.chk_429.setChecked(bool(self.ctx.settings.get("ignore_429", False)))
         self.chk_429.setToolTip(
-            "Aus: Antwortet der Server mit 429 (Rate-Limit, zu viele Anfragen), "
-            "hält der Scan an und wartet auf „Weiter scannen“.\nDann geht es mit "
-            "genau den Seiten weiter, die noch offen sind — nicht von vorn.\n"
-            "An: Seiten mit 429 werden übergangen und der Scan läuft durch; "
-            "ihre Medien fehlen dann.\nWirkt auch auf einen laufenden Scan.")
+            "Off: if the server responds with 429 (rate limit, too many requests), "
+            "the scan pauses and waits for “Resume scan”.\nIt then continues with "
+            "exactly the pages still pending — not from the start.\n"
+            "On: pages with 429 are skipped and the scan runs through; "
+            "their media will be missing.\nAlso affects a running scan.")
         self.chk_429.toggled.connect(self._on_429_toggled)
         row2.addWidget(self.chk_429)
         card.add_layout(row2)
@@ -545,8 +545,8 @@ class MediaPage(QWidget):
         spalte.addWidget(self.lbl_pause_text)
         lay.addLayout(spalte, 1)
 
-        self.btn_weiter = Button("Weiter scannen", "play", variant="primary",
-                                 tooltip="Dort weitermachen, wo der erste 429 kam",
+        self.btn_weiter = Button("Resume scan", "play", variant="primary",
+                                 tooltip="Continue where the first 429 occurred",
                                  on_click=self._scan_fortsetzen)
         lay.addWidget(self.btn_weiter, 0, Qt.AlignVCenter)
 
@@ -561,16 +561,16 @@ class MediaPage(QWidget):
         Videos sucht, lädt keine tausend Vorschaubilder mit.
         """
         row = hbox(spacing=SP_2)
-        row.addWidget(Label("Suchen nach", role="metaKey"))
+        row.addWidget(Label("Search for", role="metaKey"))
 
         gesucht = gesuchte_arten(self.ctx.settings)
         self.art_chips = []
         # Der Hinweis stand früher als langer Text in der Leiste — jetzt dort,
         # wo er gebraucht wird: am Chip selbst.
-        hinweis = ("Wirkt beim nächsten Scan. Ein animiertes WebP gilt bis zur "
-                   "Messung als Bild — es taucht also nur auf, wenn auch Bilder "
-                   "gesucht sind.")
-        for art, text in (("image", "Bilder"), ("gif", "GIFs"), ("video", "Videos")):
+        hinweis = ("Applies to the next scan. An animated WebP counts as an image "
+                   "until measured — so it only shows up if images are "
+                   "searched too.")
+        for art, text in (("image", "Images"), ("gif", "GIFs"), ("video", "Videos")):
             chip = Chip(text)
             chip.setToolTip(hinweis)
             chip.setChecked(art in gesucht)
@@ -583,7 +583,7 @@ class MediaPage(QWidget):
         # Der Profil-Knopf trägt seinen Zustand im Text: ein Profil, das im
         # Verborgenen wirkt, wäre genau die Sorte unsichtbarer Einstellung, die
         # schon einmal einen Abend gekostet hat.
-        self.btn_profil = Button("Profil", "bookmark", variant="ghost",
+        self.btn_profil = Button("Profile", "bookmark", variant="ghost",
                                  on_click=self._profil_menue)
         row.addWidget(self.btn_profil)
         return row
@@ -603,10 +603,10 @@ class MediaPage(QWidget):
         wirt = seiten_schluessel(self.url_input.text().strip())
 
         if not profil:
-            self.btn_profil.setText("Profil")
+            self.btn_profil.setText("Profile")
             self.btn_profil.setToolTip(
-                f"Für {wirt} ist nichts gemerkt." if wirt else
-                "Zuerst eine Adresse eingeben.")
+                f"Nothing saved for {wirt}." if wirt else
+                "Enter an address first.")
             return
 
         if "scan_types" in profil:
@@ -623,26 +623,26 @@ class MediaPage(QWidget):
 
         teile = []
         if "depth" in profil:
-            teile.append(f"Tiefe {tiefe_text(profil['depth'])}")
+            teile.append(f"Depth {tiefe_text(profil['depth'])}")
         if "render" in profil:
-            teile.append("JS an" if profil["render"] else "JS aus")
-        self.btn_profil.setText(f"Profil: {wirt}")
+            teile.append("JS on" if profil["render"] else "JS off")
+        self.btn_profil.setText(f"Profile: {wirt}")
         self.btn_profil.setToolTip(
-            f"Gemerkt für {wirt}" + (" — " + ", ".join(teile) if teile else ""))
+            f"Saved for {wirt}" + (" — " + ", ".join(teile) if teile else ""))
 
     def _profil_menue(self):
         wirt = seiten_schluessel(self.url_input.text().strip())
         if not wirt:
-            self.ctx.toast("Zuerst eine Adresse eingeben.", "warning")
+            self.ctx.toast("Enter an address first.", "warning")
             return
         farbe = (self._colors or {}).get("text", "#e7edf6")
         menu = QMenu(self)
         menu.addAction(icons.icon("bookmark", farbe, 15),
-                       f"Aktuelle Einstellungen für {wirt} merken",
+                       f"Save current settings for {wirt}",
                        self._profil_merken)
         if scan_profil(self.ctx.settings, self.url_input.text().strip()):
             menu.addAction(icons.icon("trash", farbe, 15),
-                           f"Profil für {wirt} entfernen", self._profil_weg)
+                           f"Remove profile for {wirt}", self._profil_weg)
         menu.exec(self.btn_profil.mapToGlobal(self.btn_profil.rect().bottomLeft()))
 
     def _profil_merken(self):
@@ -661,9 +661,9 @@ class MediaPage(QWidget):
         s[PROFIL_SCHLUESSEL] = profile
         save_settings(s)
         self._profil_anwenden()
-        self.ctx.toast(f"Profil für {wirt} gemerkt", "success")
-        self.ctx.log(f"Scan-Profil für {wirt}: Tiefe {tiefe_text(profile[wirt]['depth'])}, "
-                     f"{'JS an' if profile[wirt]['render'] else 'JS aus'}, "
+        self.ctx.toast(f"Profile saved for {wirt}", "success")
+        self.ctx.log(f"Scan profile for {wirt}: depth {tiefe_text(profile[wirt]['depth'])}, "
+                     f"{'JS on' if profile[wirt]['render'] else 'JS off'}, "
                      f"{', '.join(profile[wirt]['scan_types'])}", "info")
 
     def _profil_weg(self):
@@ -674,7 +674,7 @@ class MediaPage(QWidget):
         self.ctx.settings[PROFIL_SCHLUESSEL] = profile
         save_settings(self.ctx.settings)
         self._profil_anwenden()
-        self.ctx.toast(f"Profil für {wirt} entfernt", "info")
+        self.ctx.toast(f"Profile removed for {wirt}", "info")
 
     def _on_art_toggled(self, art, an):
         gewaehlt = {a for chip, a in self.art_chips if chip.isChecked()}
@@ -687,7 +687,7 @@ class MediaPage(QWidget):
                     chip.setChecked(True)
                     chip.blockSignals(False)
                     chip._refresh_icon()
-            self.ctx.toast("Mindestens eine Medienart muss gesucht werden.", "warning")
+            self.ctx.toast("At least one media type must be searched for.", "warning")
             return
 
         for chip, _a in self.art_chips:
@@ -697,19 +697,19 @@ class MediaPage(QWidget):
         save_settings(self.ctx.settings)
 
     def _build_results(self):
-        card = Card("Gefundene Medien", padding=SP_4, spacing=SP_3)
+        card = Card("Found media", padding=SP_4, spacing=SP_3)
 
-        self.btn_check_all = IconButton("check-square", "Alle anhaken", on_click=self._check_all)
-        self.btn_uncheck_all = IconButton("square", "Auswahl aufheben", on_click=self._uncheck_all)
-        self.btn_download = Button("Herunterladen", "download", variant="primary",
+        self.btn_check_all = IconButton("check-square", "Check all", on_click=self._check_all)
+        self.btn_uncheck_all = IconButton("square", "Clear selection", on_click=self._uncheck_all)
+        self.btn_download = Button("Download", "download", variant="primary",
                                    on_click=self.start_download)
         self.btn_download.setEnabled(False)
-        self.btn_export = IconButton("share", "Trefferliste ausgeben  (.txt, .m3u, .csv)",
+        self.btn_export = IconButton("share", "Export results  (.txt, .m3u, .csv)",
                                      on_click=self._export_menue)
         self._ansicht = self.ctx.settings.get("medien_ansicht", "liste")
         self.btn_ansicht = IconButton(
             "list" if self._ansicht == "kacheln" else "grid",
-            "Zur Listenansicht" if self._ansicht == "kacheln" else "Zur Kachelansicht",
+            "Switch to list view" if self._ansicht == "kacheln" else "Switch to tile view",
             on_click=self._ansicht_wechseln)
         card.add_action(self.btn_ansicht)
         card.add_action(self.btn_check_all)
@@ -718,8 +718,8 @@ class MediaPage(QWidget):
         card.add_action(self.btn_download)
 
         chips = hbox(spacing=SP_2)
-        self.chip_all = Chip("Alle", on_click=lambda: self.set_filter("all"))
-        self.chip_img = Chip("Bilder", on_click=lambda: self.set_filter("image"))
+        self.chip_all = Chip("All", on_click=lambda: self.set_filter("all"))
+        self.chip_img = Chip("Images", on_click=lambda: self.set_filter("image"))
         self.chip_gif = Chip("GIFs", on_click=lambda: self.set_filter("gif"))
         self.chip_vid = Chip("Videos", on_click=lambda: self.set_filter("video"))
         self.chips = [(self.chip_all, "all"), (self.chip_img, "image"),
@@ -728,7 +728,7 @@ class MediaPage(QWidget):
             chips.addWidget(chip)
         self.chip_all.setChecked(True)
         chips.addStretch(1)
-        self.lbl_selection = Label("0 ausgewählt", role="hint")
+        self.lbl_selection = Label("0 selected", role="hint")
         chips.addWidget(self.lbl_selection)
         card.add_layout(chips)
 
@@ -736,10 +736,10 @@ class MediaPage(QWidget):
         # bekannt sind. Vorher gäbe es nichts zum Auswählen.
         self.size_row = QWidget()
         sizes = hbox(self.size_row, spacing=SP_2)
-        sizes.addWidget(Label("Auflösung", role="metaKey"))
-        self.btn_sizes_image = Button("Bilder: alle", "filter", variant="ghost",
+        sizes.addWidget(Label("Resolution", role="metaKey"))
+        self.btn_sizes_image = Button("Images: all", "filter", variant="ghost",
                                       on_click=lambda: self._show_size_menu("image"))
-        self.btn_sizes_gif = Button("GIFs: alle", "filter", variant="ghost",
+        self.btn_sizes_gif = Button("GIFs: all", "filter", variant="ghost",
                                     on_click=lambda: self._show_size_menu("gif"))
         sizes.addWidget(self.btn_sizes_image)
         sizes.addWidget(self.btn_sizes_gif)
@@ -751,8 +751,8 @@ class MediaPage(QWidget):
 
         self.table = QTableWidget(0, 8)
         self.table.setHorizontalHeaderLabels(
-            ["", "Typ", "Dateiname", "Auflösung", "Dauer", "Grösse",
-             "Format", "Quelle"])
+            ["", "Type", "File name", "Resolution", "Duration", "Size",
+             "Format", "Source"])
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.table.setSelectionMode(QAbstractItemView.ExtendedSelection)
@@ -791,9 +791,9 @@ class MediaPage(QWidget):
         self.table.setColumnHidden(7, True)
 
         self.table_empty = EmptyState(
-            "search", "Noch nichts gescannt",
-            "Adresse oben eingeben und „Scannen“ drücken. "
-            "Bilder, GIFs und Videos landen dann hier.")
+            "search", "Nothing scanned yet",
+            "Enter an address above and press “Scan”. "
+            "Images, GIFs and videos will appear here.")
 
         self.results_stack = QWidget()
         stack_layout = vbox(self.results_stack, spacing=0)
@@ -815,17 +815,17 @@ class MediaPage(QWidget):
         return card
 
     def _build_inspector(self):
-        card = Card("Vorschau", padding=SP_4, spacing=SP_3)
+        card = Card("Preview", padding=SP_4, spacing=SP_3)
 
-        self.btn_open_media = IconButton("external", "Im eingebauten Browser öffnen",
+        self.btn_open_media = IconButton("external", "Open in built-in browser",
                                          on_click=self._open_in_browser)
         card.add_action(self.btn_open_media)
 
         zoom_row = hbox(spacing=SP_2)
-        self.btn_zoom_out = IconButton("zoom-out", "Verkleinern", on_click=lambda: self.image_view.zoom_by(1 / 1.25))
-        self.btn_zoom_in = IconButton("zoom-in", "Vergrößern", on_click=lambda: self.image_view.zoom_by(1.25))
-        self.btn_fit = Button("Einpassen", variant="ghost", on_click=lambda: self.image_view.fit_to_view())
-        self.btn_actual = Button("100 %", variant="ghost", on_click=lambda: self.image_view.zoom_actual())
+        self.btn_zoom_out = IconButton("zoom-out", "Zoom out", on_click=lambda: self.image_view.zoom_by(1 / 1.25))
+        self.btn_zoom_in = IconButton("zoom-in", "Zoom in", on_click=lambda: self.image_view.zoom_by(1.25))
+        self.btn_fit = Button("Fit", variant="ghost", on_click=lambda: self.image_view.fit_to_view())
+        self.btn_actual = Button("100%", variant="ghost", on_click=lambda: self.image_view.zoom_actual())
         self.zoom_buttons = (self.btn_zoom_out, self.btn_zoom_in, self.btn_fit, self.btn_actual)
         for w in self.zoom_buttons:
             zoom_row.addWidget(w)
@@ -856,7 +856,7 @@ class MediaPage(QWidget):
         card.add(self.preview_stack, 1)
 
         meta = vbox(spacing=SP_2)
-        self.lbl_media_name = Label("Keine Datei ausgewählt", role="leadName", wrap=True)
+        self.lbl_media_name = Label("No file selected", role="leadName", wrap=True)
         meta.addWidget(self.lbl_media_name)
 
         badges = hbox(spacing=SP_2)
@@ -880,16 +880,16 @@ class MediaPage(QWidget):
 
         self.url_display = QLineEdit()
         self.url_display.setReadOnly(True)
-        self.url_display.setPlaceholderText("URL erscheint hier")
+        self.url_display.setPlaceholderText("URL appears here")
         meta.addWidget(self.url_display)
 
         actions = hbox(spacing=SP_2)
-        self.btn_copy_url = Button("URL kopieren", "copy", on_click=self._copy_url)
-        self.btn_view_source = Button("Im Browser ansehen", "globe", on_click=self._open_in_browser)
+        self.btn_copy_url = Button("Copy URL", "copy", on_click=self._copy_url)
+        self.btn_view_source = Button("View in browser", "globe", on_click=self._open_in_browser)
         # Eigener Knopf für die nackte Adresse: bei Videos zeigt der Knopf
         # daneben den Player, und manche Fundstellen (etwa aus JSON) sind gar
         # keine abspielbare Datei, sondern eine Seite.
-        self.btn_open_url = IconButton("external", "Adresse im Browser öffnen",
+        self.btn_open_url = IconButton("external", "Open address in browser",
                                        on_click=self._open_url_in_browser)
         actions.addWidget(self.btn_copy_url)
         actions.addWidget(self.btn_view_source)
@@ -911,15 +911,15 @@ class MediaPage(QWidget):
             self._pause_ende()
             # Sofort sichtbar machen, dass der Klick angekommen ist — bis der
             # Browser tatsächlich stillsteht, vergehen ein paar Augenblicke.
-            self.btn_scan.setText("Wird abgebrochen …")
+            self.btn_scan.setText("Cancelling …")
             self.btn_scan.setEnabled(False)
-            self.ctx.set_status("Scan wird abgebrochen …")
-            self.ctx.toast("Scan wird abgebrochen …", "warning")
+            self.ctx.set_status("Cancelling scan …")
+            self.ctx.toast("Cancelling scan …", "warning")
             return
 
         url = self.url_input.text().strip()
         if not url:
-            self.ctx.toast("Bitte zuerst eine Adresse eingeben.", "warning")
+            self.ctx.toast("Please enter an address first.", "warning")
             self.url_input.setFocus()
             return
         if not url.startswith(("http://", "https://")):
@@ -938,8 +938,8 @@ class MediaPage(QWidget):
         # Muster des vorigen Laufs gelten für diesen nicht mehr — genau das
         # steht auf dem Menüeintrag, und nur dann stimmt es auch.
         if self._sitzungs_muster:
-            self.ctx.log(f"{len(self._sitzungs_muster)} Muster des letzten Scans "
-                         "gelten nicht mehr", "info")
+            self.ctx.log(f"{len(self._sitzungs_muster)} patterns from the last scan "
+                         "no longer apply", "info")
             self._sitzungs_muster = []
         # Werkbank für diesen Scan eröffnen: ab jetzt nimmt sie Treffer
         # entgegen, sobald eine Seite fertig ist, statt bis zum Ende zu warten.
@@ -952,12 +952,12 @@ class MediaPage(QWidget):
         self._update_counts()
         self._preload_from_cache(url)
 
-        self.btn_scan.setText("Abbrechen")
+        self.btn_scan.setText("Cancel")
         self.btn_scan.set_variant("danger")
         self.btn_scan.set_icon_name("stop")
         self.ctx.set_busy(True)
-        self.ctx.set_status(f"Scanne {url} …")
-        self.ctx.log(f"Scan gestartet: {url}", "accent")
+        self.ctx.set_status(f"Scanning {url} …")
+        self.ctx.log(f"Scan started: {url}", "accent")
 
         # Eine eigene Kopie für den Scan, nicht die Einstellungen selbst: in
         # sie werden später die Muster nachgetragen, die während des Laufs
@@ -1068,7 +1068,7 @@ class MediaPage(QWidget):
         # Während einer Pause gehört die Statuszeile ihr — die letzten Funde
         # der noch laufenden Seiten dürfen sie nicht überschreiben.
         if self._pause_info is None:
-            self.ctx.set_status(f"Scan läuft … {len(self.items)} Medien")
+            self.ctx.set_status(f"Scanning … {len(self.items)} items")
 
     # -- Rate-Limit (429) --------------------------------------------------
 
@@ -1079,10 +1079,10 @@ class MediaPage(QWidget):
         # Kopie der Einstellungen — dort muss er also auch hinein.
         if self._scan_settings is not None:
             self._scan_settings["ignore_429"] = bool(an)
-        text = ("429 ignorieren: an — Seiten mit Rate-Limit werden übergangen"
-                if an else "429 ignorieren: aus — bei Rate-Limit hält der Scan an")
+        text = ("Ignore 429: on — pages hitting a rate limit are skipped"
+                if an else "Ignore 429: off — the scan pauses on a rate limit")
         if an and self._pause_info is not None:
-            text += ". Der pausierte Scan wartet trotzdem auf „Weiter scannen“"
+            text += ". The paused scan still waits for “Resume scan”"
         self.ctx.log(text, "info")
 
     def _on_scan_pausiert(self, info):
@@ -1101,20 +1101,20 @@ class MediaPage(QWidget):
         if self._pause_seit is None:
             self._pause_seit = time.monotonic()
         wirt = urlparse(info.get("url") or "").netloc
-        bei = f" bei {wirt}" if wirt else ""
+        bei = f" at {wirt}" if wirt else ""
         wartet = bool(info.get("wartet"))
 
         if wartet:
-            self.lbl_pause_titel.setText(f"Scan pausiert — Rate-Limit (HTTP 429){bei}")
+            self.lbl_pause_titel.setText(f"Scan paused — rate limit (HTTP 429){bei}")
             self.ctx.set_busy(False)
-            self.ctx.set_status(f"Pausiert — Rate-Limit (HTTP 429) · "
-                                f"{info.get('gefunden', len(self.items))} Medien bisher")
-            self.ctx.toast("Scan pausiert: der Server meldet 429 (zu viele Anfragen)",
+            self.ctx.set_status(f"Paused — rate limit (HTTP 429) · "
+                                f"{info.get('gefunden', len(self.items))} items so far")
+            self.ctx.toast("Scan paused: the server reports 429 (too many requests)",
                            "warning")
         else:
-            self.lbl_pause_titel.setText(f"Rate-Limit (HTTP 429){bei} — Scan hält an …")
-            self.ctx.set_status("Rate-Limit (HTTP 429) — laufende Seiten werden "
-                                "noch fertig …")
+            self.lbl_pause_titel.setText(f"Rate limit (HTTP 429){bei} — pausing scan …")
+            self.ctx.set_status("Rate limit (HTTP 429) — finishing pages "
+                                "in progress …")
         self.btn_weiter.setEnabled(wartet)
         self._pause_text_setzen()
         self.pause_leiste.show()
@@ -1127,19 +1127,19 @@ class MediaPage(QWidget):
             return
         vergangen = int(time.monotonic() - (self._pause_seit or time.monotonic()))
         if info.get("wartet"):
-            teile = [f"{info.get('gefunden', 0)} Medien bis hierher, "
-                     f"{info.get('offen', 0)} Seiten auf Ebene {info.get('ebene', '?')} "
-                     "stehen noch aus. „Weiter scannen“ setzt genau dort an, "
-                     "nicht von vorn."]
+            teile = [f"{info.get('gefunden', 0)} items so far, "
+                     f"{info.get('offen', 0)} pages at level {info.get('ebene', '?')} "
+                     "still pending. “Resume scan” continues exactly there, "
+                     "not from the start."]
         else:
-            teile = ["Es werden keine neuen Seiten mehr angefangen; die "
-                     "laufenden werden noch fertig geladen."]
+            teile = ["No new pages are started; pages in progress "
+                     "are still being loaded."]
         warten = info.get("warten")
         if warten:
             rest = warten - vergangen
-            teile.append(f"Der Server bittet um {warten} s Pause"
-                         + (f" — noch {rest} s." if rest > 0 else " — die sind um."))
-        teile.append(f"Angehalten seit {vergangen // 60}:{vergangen % 60:02d}.")
+            teile.append(f"The server asks for a {warten} s pause"
+                         + (f" — {rest} s left." if rest > 0 else " — that time is up."))
+        teile.append(f"Paused for {vergangen // 60}:{vergangen % 60:02d}.")
         self.lbl_pause_text.setText(" ".join(teile))
 
     def _scan_fortsetzen(self):
@@ -1147,7 +1147,7 @@ class MediaPage(QWidget):
         if not self.scan_task.is_running():
             return
         self.ctx.set_busy(True)
-        self.ctx.set_status(f"Scan läuft weiter … {len(self.items)} Medien")
+        self.ctx.set_status(f"Scan resumed … {len(self.items)} items")
         self.scan_task.fortsetzen()
 
     def _pause_ende(self):
@@ -1161,8 +1161,8 @@ class MediaPage(QWidget):
     def _on_cache_toggled(self, an):
         self.ctx.settings["smart_cache"] = bool(an)
         save_settings(self.ctx.settings)
-        self.ctx.log("Smart Cache " + ("eingeschaltet" if an else
-                                       "ausgeschaltet (wird weiter gefüllt)"), "info")
+        self.ctx.log("Smart cache " + ("enabled" if an else
+                                       "disabled (still being filled)"), "info")
 
     def _clear_cache(self):
         """Mülleimer neben dem Schalter — mit der Wahl, wie weit geräumt wird.
@@ -1174,7 +1174,7 @@ class MediaPage(QWidget):
         cache = self.ctx.media_cache
         zahlen = cache.kennzahlen()
         if not (zahlen["seiten"] or zahlen["masse"]):
-            self.ctx.toast("Der Zwischenspeicher ist schon leer.", "info")
+            self.ctx.toast("The cache is already empty.", "info")
             return
 
         menu = self._cache_menu()
@@ -1192,16 +1192,16 @@ class MediaPage(QWidget):
         if aktuell and cache.kennt_seite(aktuell):
             kurz = aktuell if len(aktuell) <= 48 else aktuell[:45] + "…"
             menu.addAction(icons.icon("clock", farbe, 15),
-                           f"Nur diese Seite  ({kurz})",
+                           f"This page only  ({kurz})",
                            lambda: self._clear_cache_seite(aktuell))
         else:
-            hinweis = menu.addAction("Zu dieser Adresse ist nichts gemerkt")
+            hinweis = menu.addAction("Nothing cached for this address")
             hinweis.setEnabled(False)
 
         menu.addSeparator()
         menu.addAction(icons.icon("trash", farbe, 15),
-                       f"Alles leeren  ({zahlen['seiten']} Seiten, "
-                       f"{zahlen['masse']} Auflösungen)",
+                       f"Clear all  ({zahlen['seiten']} pages, "
+                       f"{zahlen['masse']} resolutions)",
                        self._clear_cache_alles)
         return menu
 
@@ -1210,24 +1210,24 @@ class MediaPage(QWidget):
         verworfen = self.ctx.media_cache.seite_vergessen(url)
         self.ctx.media_cache.speichern()
         if verworfen:
-            self.ctx.toast(f"{verworfen} gemerkte Treffer dieser Seite verworfen",
+            self.ctx.toast(f"Discarded {verworfen} cached results for this page",
                            "success")
-            self.ctx.log(f"Zwischenspeicher für {url}: {verworfen} Treffer "
-                         "verworfen — die Auflösungen bleiben", "info")
+            self.ctx.log(f"Cache for {url}: {verworfen} results "
+                         "discarded — resolutions are kept", "info")
         else:
-            self.ctx.toast("Zu dieser Adresse war nichts gemerkt", "info")
+            self.ctx.toast("Nothing was cached for this address", "info")
 
     def _clear_cache_alles(self):
         cache = self.ctx.media_cache
         zahlen = cache.kennzahlen()
         if self.ctx.settings.get("cache_clear_confirm", True):
             ja, nicht_mehr = frage_mit_merken(
-                self, "Zwischenspeicher leeren",
-                "Alle gemerkten Scans und Auflösungen verwerfen?",
-                detail=f"Betroffen: {zahlen['seiten']} Seiten und "
-                       f"{zahlen['masse']} gemerkte Auflösungen. Die nächste Suche "
-                       "liest wieder alles frisch ein.",
-                ja_text="Leeren")
+                self, "Clear cache",
+                "Discard all cached scans and resolutions?",
+                detail=f"Affected: {zahlen['seiten']} pages and "
+                       f"{zahlen['masse']} cached resolutions. The next search "
+                       "loads everything fresh.",
+                ja_text="Clear")
             if not ja:
                 return
             if nicht_mehr:
@@ -1235,9 +1235,9 @@ class MediaPage(QWidget):
                 save_settings(self.ctx.settings)
 
         cache.leeren()
-        self.ctx.toast("Zwischenspeicher geleert", "success")
-        self.ctx.log(f"Zwischenspeicher geleert: {zahlen['seiten']} Seiten, "
-                     f"{zahlen['masse']} Auflösungen", "info")
+        self.ctx.toast("Cache cleared", "success")
+        self.ctx.log(f"Cache cleared: {zahlen['seiten']} pages, "
+                     f"{zahlen['masse']} resolutions", "info")
 
     def _preload_from_cache(self, url):
         """Gemerkte Treffer sofort zeigen, während der Scan noch läuft."""
@@ -1276,10 +1276,10 @@ class MediaPage(QWidget):
         self._sync_size_buttons()
 
         alter = _alter_text(zeit)
-        self.lbl_sizes.setText(f"aus dem Zwischenspeicher ({alter})")
-        self.ctx.log(f"{len(items)} Treffer aus dem Zwischenspeicher ({alter}) — "
-                     "der Scan ersetzt sie gleich", "info")
-        self.ctx.toast(f"{len(items)} Treffer aus dem Zwischenspeicher", "info")
+        self.lbl_sizes.setText(f"from cache ({alter})")
+        self.ctx.log(f"{len(items)} results from cache ({alter}) — "
+                     "the scan will replace them shortly", "info")
+        self.ctx.toast(f"{len(items)} results from cache", "info")
 
     # -- URL-Verlauf ------------------------------------------------------
 
@@ -1304,7 +1304,7 @@ class MediaPage(QWidget):
         farbe = (self._colors or {}).get("text", "#e7edf6")
         eintraege = self.verlauf.liste(25)
         if not eintraege:
-            leer = menu.addAction("Noch keine Adresse gescannt")
+            leer = menu.addAction("No address scanned yet")
             leer.setEnabled(False)
             return menu
         for e in eintraege:
@@ -1313,11 +1313,11 @@ class MediaPage(QWidget):
             kurz = (teile.netloc + teile.path).removeprefix("www.")
             if len(kurz) > 60:
                 kurz = kurz[:57] + "…"
-            zahlen = f"{e.get('gefunden', 0)} gefunden"
+            zahlen = f"{e.get('gefunden', 0)} found"
             if e.get("geladen"):
-                zahlen += f" · {e['geladen']} geladen"
+                zahlen += f" · {e['geladen']} downloaded"
             if e.get("scans", 0) > 1:
-                zahlen += f" · {e['scans']}× gescannt"
+                zahlen += f" · scanned {e['scans']}×"
             aktion = menu.addAction(f"{kurz}    —  {zeitform(e.get('zuletzt'))} · {zahlen}")
             aktion.setToolTip(url)
             aktion.triggered.connect(lambda _=False, u=url: self._verlauf_uebernehmen(u))
@@ -1325,17 +1325,17 @@ class MediaPage(QWidget):
         menu.addSeparator()
         aktuell = self.url_input.text().strip()
         if aktuell and any(e["url"] == aktuell for e in self.verlauf.liste()):
-            menu.addAction(icons.icon("trash", farbe, 15), "Diese Adresse aus dem Verlauf entfernen",
+            menu.addAction(icons.icon("trash", farbe, 15), "Remove this address from history",
                            lambda: self._verlauf_entfernen(aktuell))
-        menu.addAction(icons.icon("trash", farbe, 15), "Verlauf leeren", self._verlauf_leeren)
+        menu.addAction(icons.icon("trash", farbe, 15), "Clear history", self._verlauf_leeren)
         return menu
 
     def _verlauf_uebernehmen(self, url):
         self.url_input.setText(url)
         self.url_input.setFocus()
         if self.ctx.media_cache.kennt_seite(url):
-            self.ctx.toast("Adresse übernommen — „Scannen\" zeigt die gemerkten "
-                           "Treffer sofort", "info")
+            self.ctx.toast("Address inserted — “Scan” shows the cached "
+                           "results instantly", "info")
 
     def _verlauf_entfernen(self, url):
         self.verlauf.vergessen(url)
@@ -1344,7 +1344,7 @@ class MediaPage(QWidget):
     def _verlauf_leeren(self):
         self.verlauf.leeren()
         self._verlauf_vorschlaege_auffrischen()
-        self.ctx.toast("Verlauf geleert", "info")
+        self.ctx.toast("History cleared", "info")
 
     def _cache_scan(self, url, items):
         """Nach dem Scan schreiben — auch bei ausgeschaltetem Smart Cache."""
@@ -1366,8 +1366,8 @@ class MediaPage(QWidget):
         # Liste sonst am Ende leer.
         if not items and self._live_aktiv and self.items:
             items = self.items
-            self.ctx.log(f"Abgebrochen — die {len(items)} bereits gezeigten "
-                         "Treffer bleiben stehen", "info")
+            self.ctx.log(f"Cancelled — the {len(items)} results already shown "
+                         "are kept", "info")
 
         # Die Schlussliste trägt alles, was der Scan über den ganzen Lauf
         # gesammelt hat — auch das, was zu Beginn noch erlaubt war und erst
@@ -1380,8 +1380,8 @@ class MediaPage(QWidget):
         items = [x for x in items if erlaubt(x["url"])]
         nachtraeglich = vorher - len(items)
         if nachtraeglich:
-            self.ctx.log(f"{nachtraeglich} Treffer fielen unter Muster, die "
-                         "während des Scans dazukamen", "info")
+            self.ctx.log(f"{nachtraeglich} results matched patterns "
+                         "added during the scan", "info")
         # Der Scan ist vorbei — der nächste bekommt seine eigene Kopie.
         self._scan_settings = None
 
@@ -1428,17 +1428,17 @@ class MediaPage(QWidget):
         self._populate_table()
         self._update_counts()
         if vorbelegt:
-            self.ctx.log(f"{vorbelegt} Auflösungen kamen aus dem Zwischenspeicher", "info")
+            self.ctx.log(f"{vorbelegt} resolutions came from the cache", "info")
         self._start_dimension_scan()
 
-        self.btn_scan.setText("Scannen")
+        self.btn_scan.setText("Scan")
         self.btn_scan.set_variant("primary")
         self.btn_scan.set_icon_name("search")
         self.btn_scan.setEnabled(True)
         self.ctx.set_busy(False)
-        self.ctx.set_status(f"{len(items)} Medien gefunden")
+        self.ctx.set_status(f"{len(items)} items found")
         if items:
-            self.ctx.toast(f"{len(items)} Medien gefunden", "success")
+            self.ctx.toast(f"{len(items)} items found", "success")
         else:
             self.ctx.toast(self._leermeldung(), "warning")
         self.ctx.update_action_button()
@@ -1454,14 +1454,14 @@ class MediaPage(QWidget):
         if gesucht != {"image", "gif", "video"}:
             namen = ", ".join(ARTEN_NAMEN[a] for a in ("image", "gif", "video")
                               if a in gesucht)
-            eng = f" Gesucht wurde nur nach: {namen}."
+            eng = f" Only searched for: {namen}."
         else:
             eng = ""
 
         if not self.chk_selenium.isChecked():
-            return "Keine Medien gefunden — evtl. hilft JavaScript-Rendering." + eng
-        return ("Keine Medien gefunden, auch mit JavaScript-Rendering nicht. "
-                "Das Protokoll zeigt, was der Server geantwortet hat." + eng)
+            return "No media found — JS rendering may help." + eng
+        return ("No media found, even with JS rendering. "
+                "The log shows how the server responded." + eng)
 
     # ------------------------------------------------------------------
     # Download
@@ -1474,15 +1474,15 @@ class MediaPage(QWidget):
 
         selected = [x for x in self.items if x["id"] in self.checked_ids]
         if not selected:
-            self.ctx.toast("Keine Dateien angehakt.", "warning")
+            self.ctx.toast("No files checked.", "warning")
             return
 
         if not self._tempo_abfragen(len(selected)):
             return
 
         self.ctx.set_busy(True, determinate=True)
-        self.ctx.set_status(f"Lade {len(selected)} Dateien …")
-        self.ctx.log(f"Download gestartet: {len(selected)} Dateien", "accent")
+        self.ctx.set_status(f"Downloading {len(selected)} files …")
+        self.ctx.log(f"Download started: {len(selected)} files", "accent")
         fenster = self._download_fenster_oeffnen(selected)
 
         def los():
@@ -1518,22 +1518,22 @@ class MediaPage(QWidget):
             weiter()
             return
         if self.ctx.settings.get("helfer_nicht_fragen"):
-            self.ctx.log("Streams in der Auswahl, aber "
-                         f"{', '.join(fehlt)} fehlt — die Nachfrage ist "
-                         "abgeschaltet (Einstellungen → Helfer)", "warning")
+            self.ctx.log("Streams in the selection, but "
+                         f"{', '.join(fehlt)} missing — the prompt is "
+                         "turned off (Settings → Helpers)", "warning")
             weiter()
             return
 
-        namen = " und ".join(helfer.QUELLEN[s]["name"] for s in fehlt)
+        namen = " and ".join(helfer.QUELLEN[s]["name"] for s in fehlt)
         mb = sum(helfer.QUELLEN[s]["etwa_mb"] for s in fehlt)
         anzahl = sum(1 for x in items if x.get("stream"))
         ja, nie_mehr = frage_mit_merken(
-            self, "Helfer fehlt",
-            f"{anzahl} Stream(s) in der Auswahl — dafür wird {namen} gebraucht.",
-            detail=f"Rund {mb} MB werden geladen und im Datenordner abgelegt. "
-                   "Ohne sie werden die Streams übersprungen, alles andere "
-                   "lädt normal.\n\nSpäter jederzeit unter Einstellungen → Helfer.",
-            ja_text="Jetzt holen", nein_text="Ohne fortfahren")
+            self, "Helper missing",
+            f"{anzahl} stream(s) in the selection — this requires {namen}.",
+            detail=f"About {mb} MB will be downloaded to the data folder. "
+                   "Without it, the streams are skipped; everything else "
+                   "downloads normally.\n\nAvailable anytime later under Settings → Helpers.",
+            ja_text="Get now", nein_text="Continue without")
 
         if nie_mehr:
             self.ctx.settings["helfer_nicht_fragen"] = True
@@ -1544,8 +1544,8 @@ class MediaPage(QWidget):
 
         self._nach_helfer = weiter
         self.ctx.set_busy(True)
-        self.ctx.set_status(f"{namen} wird geholt …")
-        self.ctx.log(f"{namen} wird nachgerüstet ({mb} MB) …", "info")
+        self.ctx.set_status(f"Getting {namen} …")
+        self.ctx.log(f"Installing {namen} ({mb} MB) …", "info")
 
         def arbeit():
             meldungen = []
@@ -1564,11 +1564,11 @@ class MediaPage(QWidget):
         self.ctx.set_status("")
         offen = helfer.fehlende(["yt-dlp", "ffmpeg"])
         if offen:
-            self.ctx.log(f"Helfer unvollständig — {meldung}", "warning")
-            self.ctx.toast("Nachrüsten fehlgeschlagen — Streams werden "
-                           "übersprungen", "warning")
+            self.ctx.log(f"Helpers incomplete — {meldung}", "warning")
+            self.ctx.toast("Install failed — streams will be "
+                           "skipped", "warning")
         else:
-            self.ctx.log(f"Helfer bereit — {meldung}", "success")
+            self.ctx.log(f"Helpers ready — {meldung}", "success")
         weiter, self._nach_helfer = self._nach_helfer, None
         if weiter is not None:
             weiter()
@@ -1587,18 +1587,18 @@ class MediaPage(QWidget):
         """
         sichtbar = self._visible_items()
         if not sichtbar:
-            self.ctx.toast("Nichts zum Ausgeben — die Liste ist leer.", "warning")
+            self.ctx.toast("Nothing to export — the list is empty.", "warning")
             return
         farbe = (self._colors or {}).get("text", "#e7edf6")
         menu = QMenu(self)
         menu.addAction(icons.icon("file-text", farbe, 15),
-                       f"Adressliste (.txt) — {len(sichtbar)} Zeilen",
+                       f"Address list (.txt) — {len(sichtbar)} lines",
                        lambda: self._export_schreiben(sichtbar, "txt"))
         menu.addAction(icons.icon("list", farbe, 15),
-                       f"Playlist (.m3u) — {len(sichtbar)} Einträge",
+                       f"Playlist (.m3u) — {len(sichtbar)} entries",
                        lambda: self._export_schreiben(sichtbar, "m3u"))
         menu.addAction(icons.icon("code", farbe, 15),
-                       f"Tabelle (.csv) — mit Auflösung und Grösse",
+                       f"Table (.csv) — with resolution and size",
                        lambda: self._export_schreiben(sichtbar, "csv"))
         menu.exec(self.btn_export.mapToGlobal(self.btn_export.rect().bottomLeft()))
 
@@ -1607,7 +1607,7 @@ class MediaPage(QWidget):
         try:
             ordner.mkdir(parents=True, exist_ok=True)
         except OSError as e:
-            self.ctx.toast(f"Zielordner nicht beschreibbar: {e}", "error")
+            self.ctx.toast(f"Target folder not writable: {e}", "error")
             return
         stempel = time.strftime("%Y%m%d-%H%M%S")
         ziel = ordner / f"treffer-{stempel}.{form}"
@@ -1634,8 +1634,8 @@ class MediaPage(QWidget):
                 schreiber = csv.writer(puffer, delimiter=";",
                                        quoting=csv.QUOTE_MINIMAL,
                                        lineterminator="\n")
-                schreiber.writerow(["typ", "dateiname", "breite", "hoehe",
-                                    "bytes", "quelle", "seite", "url"])
+                schreiber.writerow(["type", "filename", "width", "height",
+                                    "bytes", "source", "page", "url"])
                 for x in items:
                     schreiber.writerow([
                         x.get("type", ""), x.get("filename", ""),
@@ -1648,11 +1648,11 @@ class MediaPage(QWidget):
             with open(ziel, "w", encoding="utf-8", newline="") as f:
                 f.write(text)
         except OSError as e:
-            self.ctx.toast(f"Schreiben fehlgeschlagen: {e}", "error")
+            self.ctx.toast(f"Write failed: {e}", "error")
             return
 
-        self.ctx.log(f"{len(items)} Treffer ausgegeben: {ziel}", "success")
-        self.ctx.toast(f"{len(items)} Treffer in {ziel.name}", "success")
+        self.ctx.log(f"Exported {len(items)} results: {ziel}", "success")
+        self.ctx.toast(f"{len(items)} results in {ziel.name}", "success")
 
     def _abschnitt_setzen(self, items, sekunden):
         """Nur die ersten Sekunden holen — für lange Videos.
@@ -1672,11 +1672,11 @@ class MediaPage(QWidget):
             item["stream"] = True
             betroffen += 1
         if not betroffen:
-            self.ctx.toast("Teilstücke gibt es nur bei Videos.", "warning")
+            self.ctx.toast("Partial downloads are only available for videos.", "warning")
             return
-        self.ctx.log(f"{betroffen} Video(s) auf die ersten {sekunden} s "
-                     "begrenzt — gilt beim nächsten Herunterladen", "info")
-        self.ctx.toast(f"{betroffen} auf {sekunden} s begrenzt", "success")
+        self.ctx.log(f"{betroffen} video(s) limited to the first {sekunden} s "
+                     "— applies to the next download", "info")
+        self.ctx.toast(f"{betroffen} limited to {sekunden} s", "success")
 
     def _dublette_index(self):
         """Der Prüfsummen-Index — oder `None`, wenn die Prüfung aus ist.
@@ -1764,12 +1764,12 @@ class MediaPage(QWidget):
         if not items:
             return
         if self.download_task.nachreichen(items):
-            self.ctx.log(f"{len(items)} Datei(en) werden erneut versucht", "info")
+            self.ctx.log(f"Retrying {len(items)} file(s)", "info")
             return
         if self.download_task.is_running():
             self._dl_wartend.extend(items)
-            self.ctx.log(f"{len(items)} Datei(en) werden erneut versucht, sobald "
-                         "der Lauf durch ist", "info")
+            self.ctx.log(f"Retrying {len(items)} file(s) once "
+                         "the current run is done", "info")
             return
         self._download_neu_starten(items)
 
@@ -1777,7 +1777,7 @@ class MediaPage(QWidget):
         if self._dl_fenster is not None:
             self._dl_fenster.zuruecksetzen(items)
         self.ctx.set_busy(True, determinate=True)
-        self.ctx.set_status(f"Lade {len(items)} Datei(en) …")
+        self.ctx.set_status(f"Downloading {len(items)} file(s) …")
 
         def los():
             self.download_task.start(items, self.path_input.text().strip(),
@@ -1791,15 +1791,15 @@ class MediaPage(QWidget):
 
     def _on_download_progress(self, current, total):
         self.ctx.set_progress(int(current / total * 100) if total else 0)
-        self.ctx.set_status(f"Lade herunter … {current}/{total}")
+        self.ctx.set_status(f"Downloading … {current}/{total}")
 
     def _on_download_finished(self, count):
         if self._verlauf_url and count:
             self.verlauf.geladen(self._verlauf_url, count)
         self.ctx.set_busy(False)
-        self.ctx.set_status(f"{count} Dateien gespeichert")
-        self.ctx.toast(f"{count} Dateien gespeichert", "success")
-        self.ctx.log(f"Download beendet: {count} Dateien", "success")
+        self.ctx.set_status(f"{count} files saved")
+        self.ctx.toast(f"{count} files saved", "success")
+        self.ctx.log(f"Download finished: {count} files", "success")
         self.ctx.update_action_button()
         if self._dl_fenster is not None:
             self._dl_fenster.lauf_beendet()
@@ -1814,7 +1814,7 @@ class MediaPage(QWidget):
 
     def sync_download_button(self):
         if self.download_task.is_running():
-            self.btn_download.setText("Abbrechen")
+            self.btn_download.setText("Cancel")
             self.btn_download.set_variant("danger")
             self.btn_download.set_icon_name("stop")
             self.btn_download.setEnabled(True)
@@ -1822,7 +1822,7 @@ class MediaPage(QWidget):
             count = len(self.checked_ids)
             summe = getattr(self, "_auswahl_bytes", 0) if count else 0
             menge = f" · {_bytes_label({'bytes': summe})}" if summe else ""
-            self.btn_download.setText(f"Herunterladen  ({count}{menge})")
+            self.btn_download.setText(f"Download  ({count}{menge})")
             self.btn_download.set_variant("primary")
             self.btn_download.set_icon_name("download")
             self.btn_download.setEnabled(count > 0)
@@ -1862,7 +1862,7 @@ class MediaPage(QWidget):
         self._kopf_beschriften()
         self._populate_table()
 
-    SPALTEN = ["", "Typ", "Dateiname", "Auflösung", "Dauer", "Grösse", "Format", "Quelle"]
+    SPALTEN = ["", "Type", "File name", "Resolution", "Duration", "Size", "Format", "Source"]
 
     def _kopf_beschriften(self):
         """Die Sortierrichtung als Pfeil *in* der Spaltenüberschrift.
@@ -2089,9 +2089,9 @@ class MediaPage(QWidget):
         c = self._colors or {}
         muted = c.get("text_muted", "#8b99ad")
 
-        menu.addAction(icons.icon("check-square", muted, 15), "Alle anzeigen",
+        menu.addAction(icons.icon("check-square", muted, 15), "Show all",
                        lambda: self._set_size_filter(media_type, None))
-        menu.addAction(icons.icon("square", muted, 15), "Keine anzeigen",
+        menu.addAction(icons.icon("square", muted, 15), "Show none",
                        lambda: self._set_size_filter(media_type, set()))
         menu.addSeparator()
 
@@ -2105,16 +2105,16 @@ class MediaPage(QWidget):
             eintrag.setData(schluessel)
 
         for schluessel, anzahl in auswahl.items():
-            text = "ohne erkennbare Auflösung" if schluessel == UNBEKANNT else schluessel
+            text = "no detectable resolution" if schluessel == UNBEKANNT else schluessel
             if schluessel in self.size_extra:
                 text += "  ★"                   # von Hand dazugelegt
             eintrag_bauen(schluessel, text, anzahl)
 
         if uebrige:
             menu.addSeparator()
-            eintrag_bauen(REST, f"Übrige ({len(uebrige)} weitere Auflösungen)",
+            eintrag_bauen(REST, f"Other ({len(uebrige)} more resolutions)",
                           sum(uebrige.values()))
-        hinweis = menu.addAction("Rechtsklick: Eintrag aus der Liste nehmen")
+        hinweis = menu.addAction("Right-click: remove entry from the list")
         hinweis.setEnabled(False)
 
         menu.entfernen_angefragt.connect(
@@ -2138,7 +2138,7 @@ class MediaPage(QWidget):
                 else erlaubt
         self._sync_size_buttons()
         self._apply_row_filter()
-        self.ctx.toast(f"{schluessel} steht nicht mehr im Filter", "info")
+        self.ctx.toast(f"{schluessel} removed from the filter", "info")
 
     def _all_keys(self, media_type):
         """Alle Schlüssel, die eine vollständige Auswahl ausmachen."""
@@ -2166,11 +2166,11 @@ class MediaPage(QWidget):
         """Auflösung einer Zeile ins Menü holen — und gleich danach filtern."""
         schluessel = _size_key(item)
         if schluessel == UNBEKANNT:
-            self.ctx.toast("Für diese Datei ist keine Auflösung bekannt.", "warning")
+            self.ctx.toast("No resolution known for this file.", "warning")
             return
         media_type = item["type"]
         if media_type not in self.size_filter:
-            self.ctx.toast("Grössen-Filter gibt es nur für Bilder und GIFs.", "warning")
+            self.ctx.toast("Size filters are only available for images and GIFs.", "warning")
             return
 
         self.size_extra.add(schluessel)
@@ -2178,19 +2178,19 @@ class MediaPage(QWidget):
         self._invalidate_sizes()
         if allein:
             self._set_size_filter(media_type, {schluessel})
-            self.ctx.toast(f"Zeigt nur noch {schluessel}", "success")
+            self.ctx.toast(f"Showing only {schluessel}", "success")
             return
 
         erlaubt = self.size_filter.get(media_type)
         erlaubt = self._all_keys(media_type) if erlaubt is None else set(erlaubt)
         erlaubt.add(schluessel)
         self._set_size_filter(media_type, erlaubt)
-        self.ctx.toast(f"{schluessel} steht jetzt im Filter", "success")
+        self.ctx.toast(f"{schluessel} added to the filter", "success")
 
     def _sync_size_buttons(self):
         """Knopfbeschriftung und Sichtbarkeit der ganzen Zeile nachziehen."""
         etwas_da = False
-        for media_type, knopf, name in (("image", self.btn_sizes_image, "Bilder"),
+        for media_type, knopf, name in (("image", self.btn_sizes_image, "Images"),
                                         ("gif", self.btn_sizes_gif, "GIFs")):
             zaehler = self._size_counts(media_type)
             hat_masse = any(k != UNBEKANNT for k in zaehler)
@@ -2200,14 +2200,14 @@ class MediaPage(QWidget):
 
             erlaubt = self.size_filter.get(media_type)
             if erlaubt is None:
-                knopf.setText(f"{name}: alle ({len(zaehler)} Grössen)")
+                knopf.setText(f"{name}: all ({len(zaehler)} sizes)")
             else:
                 # Über die gezählten Auflösungen statt über alle Treffer: das
                 # Ergebnis ist dasselbe, die Schleife aber um Grössenordnungen
                 # kürzer. Gerufen wird das bei jedem Klick im Filtermenü.
                 sichtbar = sum(anzahl for schluessel, anzahl in zaehler.items()
                                if self._size_key_allowed(media_type, schluessel))
-                knopf.setText(f"{name}: {sichtbar} von {sum(zaehler.values())}")
+                knopf.setText(f"{name}: {sichtbar} of {sum(zaehler.values())}")
         self.size_row.setVisible(etwas_da)
 
     def _reset_size_filter(self):
@@ -2317,7 +2317,7 @@ class MediaPage(QWidget):
             self._typ_zaehler["image"] -= umgetypt
             self._typ_zaehler["gif"] += umgetypt
             self._update_counts()
-            self.ctx.log(f"{umgetypt} animierte Bilder als GIF einsortiert", "info")
+            self.ctx.log(f"{umgetypt} animated images sorted as GIF", "info")
 
     def _namensmasse_ergaenzen(self):
         """Auflösung aus dem Dateinamen eintragen, wo nichts zu messen war.
@@ -2449,18 +2449,18 @@ class MediaPage(QWidget):
                                    c.get("text_muted", "#8b99ad"), 14))
 
     def _on_dimension_progress(self, done, total):
-        self.lbl_sizes.setText(f"Auflösungen werden gelesen … {done}/{total}")
+        self.lbl_sizes.setText(f"Reading resolutions … {done}/{total}")
 
     def _on_dimensions_done(self, gefunden):
         self.ctx.media_cache.speichern()
         aussortiert = self._untaugliche_ausraeumen()
         if aussortiert.get("html"):
-            self.ctx.log(f"{aussortiert['html']} Einträge entfernt: dahinter steht "
-                         "keine Mediendatei, sondern eine Webseite — meist eine "
-                         "Bezahl- oder Anmeldeschranke", "warning")
+            self.ctx.log(f"{aussortiert['html']} entries removed: they point to a "
+                         "web page, not a media file — usually a "
+                         "paywall or login wall", "warning")
         if aussortiert.get("fehlt"):
-            self.ctx.log(f"{aussortiert['fehlt']} Einträge entfernt: die Datei gibt "
-                         "es auf dem Server nicht (mehr) — Antwort 404", "warning")
+            self.ctx.log(f"{aussortiert['fehlt']} entries removed: the file no longer "
+                         "exists on the server — response 404", "warning")
         gesamt = len([x for x in self.items
                       if x["type"] in ("image", "gif", "video") and not _ist_seite(x)])
         gefunden = len([x for x in self.items if x.get("width")])
@@ -2469,9 +2469,9 @@ class MediaPage(QWidget):
         # hier, nicht vorher: die Achse lernt sich aus den gemessenen Treffern,
         # und die stehen erst jetzt alle fest.
         aus_namen = self._namensmasse_ergaenzen()
-        self.lbl_sizes.setText(f"{gefunden} Auflösungen erkannt"
-                               + (f", {aus_namen} laut Dateiname" if aus_namen else "")
-                               + (f", {offen - aus_namen} unklar"
+        self.lbl_sizes.setText(f"{gefunden} resolutions detected"
+                               + (f", {aus_namen} from file name" if aus_namen else "")
+                               + (f", {offen - aus_namen} unclear"
                                   if offen - aus_namen > 0 else ""))
         # Neu aufbauen nur, wenn sich an der *Anordnung* etwas geändert hat —
         # also wenn Zeilen weggefallen sind, Typen gewechselt haben oder aus
@@ -2490,10 +2490,10 @@ class MediaPage(QWidget):
             self._apply_row_filter()
         self._sync_size_buttons()
         self._update_counts()
-        self.ctx.log(f"Auflösungen gelesen: {gefunden} von {gesamt}", "info")
+        self.ctx.log(f"Resolutions read: {gefunden} of {gesamt}", "info")
         if aus_namen:
-            self.ctx.log(f"{aus_namen} weitere Auflösungen aus dem Dateinamen "
-                         "übernommen (mit ~ gekennzeichnet, nicht gemessen)", "info")
+            self.ctx.log(f"{aus_namen} more resolutions taken from file names "
+                         "(marked with ~, not measured)", "info")
 
     def _populate_table(self):
         self._syncing = True
@@ -2554,7 +2554,10 @@ class MediaPage(QWidget):
         self.table.setItem(row, 4, QTableWidgetItem(_dauer_label(item)))
         self.table.setItem(row, 5, QTableWidgetItem(_bytes_label(item)))
         self.table.setItem(row, 6, QTableWidgetItem(_ext_label(item)))
-        self.table.setItem(row, 7, QTableWidgetItem(item["source"]))
+        # Die Quelle ist zugleich ein interner Wert (verglichen und im Cache
+        # gespeichert); nur die Anzeige wird übersetzt.
+        quelle = {"Seite": "Page", "Kachel": "Tile"}.get(item["source"], item["source"])
+        self.table.setItem(row, 7, QTableWidgetItem(quelle))
 
         pfad = self._schon_geladen(item)
         if pfad is not None:
@@ -2581,7 +2584,7 @@ class MediaPage(QWidget):
         name = self.table.item(row, 2)
         if name is not None:
             name.setIcon(icons.icon("check", c.get("success", "#35c88f"), 14))
-            name.setToolTip(f"Schon geladen: {pfad}\n{name.toolTip()}")
+            name.setToolTip(f"Already downloaded: {pfad}\n{name.toolTip()}")
 
     def _geladen_nachtragen(self, kennung, pfad):
         """Nach einem fertigen Download die Zeile gleich umstellen."""
@@ -2632,12 +2635,12 @@ class MediaPage(QWidget):
         self.kacheln.setVisible(bool(sichtbare_zeilen) and kacheln)
         self.table_empty.setVisible(not sichtbare_zeilen)
         if not sichtbare_zeilen and self.items:
-            self.table_empty.set_text("Nichts in diesem Filter",
-                                      "Kategorie oder Auflösungs-Filter blenden hier alles aus.")
+            self.table_empty.set_text("Nothing in this filter",
+                                      "Category or resolution filters hide everything here.")
         elif not self.items:
             self.table_empty.set_text(
-                "Noch nichts gescannt",
-                "Adresse oben eingeben und „Scannen“ drücken.")
+                "Nothing scanned yet",
+                "Enter an address above and press “Scan”.")
 
     # -- Zählung je Kategorie ----------------------------------------------
     #
@@ -2683,11 +2686,11 @@ class MediaPage(QWidget):
     def _update_selection_label(self):
         anzahl = len(self.checked_ids)
         summe, ohne = self._auswahl_groesse()
-        text = f"{anzahl} ausgewählt"
+        text = f"{anzahl} selected"
         if summe:
             text += f" · {_bytes_label({'bytes': summe})}"
             if ohne:
-                text += f" (+{ohne} ohne Grösse)"
+                text += f" (+{ohne} without size)"
         self.lbl_selection.setText(text)
         self._auswahl_bytes = summe
         self.sync_download_button()
@@ -2739,7 +2742,7 @@ class MediaPage(QWidget):
         save_settings(self.ctx.settings)
         kacheln = self._ansicht == "kacheln"
         self.btn_ansicht.set_icon_name("list" if kacheln else "grid")
-        self.btn_ansicht.setToolTip("Zur Listenansicht" if kacheln else "Zur Kachelansicht")
+        self.btn_ansicht.setToolTip("Switch to list view" if kacheln else "Switch to tile view")
         if kacheln and self._kacheln_veraltet:
             self._kacheln_aufbauen()
             self.kacheln.ausblenden(self._kachel_sichtbar)
@@ -2868,9 +2871,9 @@ class MediaPage(QWidget):
         self.badge_helfer.setVisible(streamt)
         if streamt:
             self.badge_helfer.setToolTip(
-                "Hinter dieser Adresse steht keine Datei, sondern eine Seite "
-                "oder ein Verzeichnis von Bruchstücken. yt-dlp sucht das Video "
-                "und setzt es zusammen.")
+                "This address is not a file but a page "
+                "or a list of segments. yt-dlp finds the video "
+                "and assembles it.")
         self.url_display.setText(item["url"])
         self.url_display.setCursorPosition(0)
 
@@ -2879,7 +2882,7 @@ class MediaPage(QWidget):
             return
 
         self._show_image_preview()
-        self.image_view.clear("Vorschau wird geladen …")
+        self.image_view.clear("Loading preview …")
         self.preview_task.start(item["url"], referer=self.url_input.text().strip() or None)
 
     # -- Umschalten zwischen Bild- und Videovorschau ------------------------
@@ -2890,8 +2893,8 @@ class MediaPage(QWidget):
         self.preview_stack.setCurrentIndex(0)
         for w in self.zoom_buttons:
             w.setEnabled(True)
-        self.btn_open_media.setToolTip("Im eingebauten Browser öffnen")
-        self.btn_view_source.setText("Im Browser ansehen")
+        self.btn_open_media.setToolTip("Open in built-in browser")
+        self.btn_view_source.setText("View in browser")
         self.btn_view_source.set_icon_name("globe")
 
     def _show_video_preview(self, item, local_path=None):
@@ -2902,8 +2905,8 @@ class MediaPage(QWidget):
         for w in self.zoom_buttons:
             w.setEnabled(False)
         self.lbl_zoom.setText("Video")
-        self.btn_open_media.setToolTip("Video in eigenem Fenster öffnen")
-        self.btn_view_source.setText("Im Player öffnen")
+        self.btn_open_media.setToolTip("Open video in separate window")
+        self.btn_view_source.setText("Open in player")
         self.btn_view_source.set_icon_name("play")
 
         # Hinter einer Seiten-Adresse steckt HTML, kein Bildmaterial — der
@@ -2924,10 +2927,10 @@ class MediaPage(QWidget):
         if local_path is None and item.get("stream"):
             if helfer.finden("yt-dlp") is None:
                 self.video_view.clear(
-                    "Dahinter steht eine Video-Seite, keine Datei. Zum Abspielen "
-                    "wird yt-dlp gebraucht — Einstellungen → Helfer.")
+                    "This is a video page, not a file. Playback "
+                    "requires yt-dlp — Settings → Helpers.")
                 return
-            self.video_view.clear("Videoadresse wird gesucht …")
+            self.video_view.clear("Looking up video address …")
             self.aufloesen_task.start(item["url"], referer=item.get("page"))
             return
 
@@ -2940,7 +2943,7 @@ class MediaPage(QWidget):
         if not self.selected_item or self.selected_item["url"] != ursprung:
             return
         item = self.selected_item
-        self.ctx.log(f"Videoadresse aufgelöst: {item['filename']}", "info")
+        self.ctx.log(f"Video address resolved: {item['filename']}", "info")
         self.video_view.set_source(spielbar, autoplay=True,
                                    start_ms=self._stellen.get(ursprung, 0))
         self._vorhalten(item, spielbar)
@@ -2985,10 +2988,10 @@ class MediaPage(QWidget):
         if not self.selected_item or self.selected_item["url"] != ursprung:
             return
         self.video_view.clear(
-            "Hinter dieser Seite liess sich kein Video finden — weder yt-dlp "
-            "noch der Browser wurden fündig. Möglich ist vieles: Anmeldung "
-            "nötig, Regionssperre, oder der Player startet erst nach einem "
-            "Klick, den die Seite verlangt.")
+            "No video could be found behind this page — neither yt-dlp "
+            "nor the browser found one. Many causes are possible: login "
+            "required, region lock, or the player only starts after a "
+            "click the page asks for.")
 
     def _cancel_video_loads(self):
         self.video_task.cancel()
@@ -3033,7 +3036,7 @@ class MediaPage(QWidget):
 
         def hole_ganz(url):
             view.begin_fetch(url)
-            self.ctx.log(f"Video wird zwischengespeichert: {url}", "info")
+            self.ctx.log(f"Caching video: {url}", "info")
             voll.start(url, referer=referer_url(url))
 
         def hole_kopf(url):
@@ -3043,9 +3046,9 @@ class MediaPage(QWidget):
             if not view.wants(url):
                 return
             if total:
-                view.show_status(f"Video wird geladen … {done / total * 100:.0f} %")
+                view.show_status(f"Loading video … {done / total * 100:.0f}%")
             else:
-                view.show_status(f"Video wird geladen … {done / 1048576:.1f} MB")
+                view.show_status(f"Loading video … {done / 1048576:.1f} MB")
 
         def fertig(url, path):
             if view.wants(url):
@@ -3053,7 +3056,7 @@ class MediaPage(QWidget):
 
         def schiefgegangen(url, message):
             if view.wants(url):
-                view.show_status(f"Video nicht ladbar\n{message[:120]}")
+                view.show_status(f"Video could not be loaded\n{message[:120]}")
 
         def standbild(url, path):
             if not view.wants(url):
@@ -3116,9 +3119,9 @@ class MediaPage(QWidget):
             pfad = video_cache_path(url)
             pfad.write_bytes(data)
         except OSError as e:
-            self.image_view.clear(f"Format kann nicht angezeigt werden\n{e}")
+            self.image_view.clear(f"Format cannot be displayed\n{e}")
             return
-        self.ctx.log(f"{item['filename']}: kein Bild, sondern ein Video — Player übernimmt", "info")
+        self.ctx.log(f"{item['filename']}: not an image but a video — switching to player", "info")
         self._show_video_preview(item, local_path=str(pfad))
 
     def _update_size_badges(self, data, width=None, height=None):
@@ -3138,17 +3141,17 @@ class MediaPage(QWidget):
         min_w = s.get("min_gif_width" if gif else "min_image_width", 50)
         min_h = s.get("min_gif_height" if gif else "min_image_height", 50)
         if kb < min_kb or width < min_w or height < min_h:
-            self.badge_filter.setText("UNTER FILTERGRENZE")
+            self.badge_filter.setText("BELOW FILTER LIMIT")
             self.badge_filter.show()
         else:
             self.badge_filter.hide()
 
     def _on_preview_error(self, url, message):
         if self.selected_item and self.selected_item["url"] == url:
-            self.image_view.clear(f"Vorschau nicht ladbar\n{message[:80]}")
+            self.image_view.clear(f"Preview could not be loaded\n{message[:80]}")
 
     def _on_scale_changed(self, scale, is_fit):
-        label = f"Einpassen · {scale * 100:.0f} %" if is_fit else f"{scale * 100:.0f} %"
+        label = f"Fit · {scale * 100:.0f}%" if is_fit else f"{scale * 100:.0f}%"
         self.lbl_zoom.setText(label)
 
     # ------------------------------------------------------------------
@@ -3177,9 +3180,9 @@ class MediaPage(QWidget):
         if not weg:
             return
         self.ctx.log(
-            f"{len(weg)} Teilen-Fassung(en) " +
-            ("ausgeblendet — gezeigt wird die Fassung des Players"
-             if an else "wieder eingeblendet"), "info")
+            f"{len(weg)} share version(s) " +
+            ("hidden — showing the player's version"
+             if an else "shown again"), "info")
 
     def _preview_site(self):
         url = self.url_input.text().strip()
@@ -3188,7 +3191,7 @@ class MediaPage(QWidget):
 
     def _open_in_browser(self):
         if not self.selected_item:
-            self.ctx.toast("Zuerst eine Datei auswählen.", "warning")
+            self.ctx.toast("Select a file first.", "warning")
             return
         self._open_item(self.selected_item)
 
@@ -3238,8 +3241,8 @@ class MediaPage(QWidget):
                            "id": len(self.items) + len(frisch)})
 
         if not frisch:
-            self.ctx.toast("Nichts übernommen — alles schon da, gesperrt oder "
-                           "nicht gesucht.", "warning")
+            self.ctx.toast("Nothing added — already listed, blocked or "
+                           "not searched for.", "warning")
             return
 
         self._live_aktiv = True        # sonst räumt der nächste Fund die Liste
@@ -3254,9 +3257,9 @@ class MediaPage(QWidget):
         self._masse_nachfordern(frisch, waehrend_scan=False)
         self.dimension_task.abschliessen(arbeiter=self._mess_arbeiter(False))
 
-        meldung = f"{len(frisch)} Adressen übernommen"
+        meldung = f"{len(frisch)} addresses added"
         if gesperrt or falsche_art:
-            meldung += f" ({gesperrt} gesperrt, {falsche_art} andere Art)"
+            meldung += f" ({gesperrt} blocked, {falsche_art} other type)"
         self.ctx.log(meldung, "info")
         self.ctx.toast(meldung, "success")
 
@@ -3283,14 +3286,14 @@ class MediaPage(QWidget):
         if not eintraege:
             return
         if self.download_task.is_running():
-            self.ctx.toast("Es läuft schon ein Download.", "warning")
+            self.ctx.toast("A download is already running.", "warning")
             return
         items = [dict(e, id=i) for i, e in enumerate(eintraege)]
         fenster = self._download_fenster_oeffnen(items)
 
         def los():
             self.ctx.set_busy(True)
-            self.ctx.log(f"{len(items)} Datei(en) werden geladen …", "info")
+            self.ctx.log(f"Downloading {len(items)} file(s) …", "info")
             self.download_task.start(items, self.path_input.text().strip(),
                                      self.ctx.settings, self.proxy_pool,
                                      self._dublette_index())
@@ -3310,7 +3313,7 @@ class MediaPage(QWidget):
             return
         self.url_input.setText(url)
         if self.scan_task.is_running():
-            self.ctx.toast("Adresse übernommen — es läuft noch ein Scan", "info")
+            self.ctx.toast("Address inserted — a scan is still running", "info")
             return
         self.start_scan()
 
@@ -3339,7 +3342,7 @@ class MediaPage(QWidget):
         fenster = self._open_video_window(
             {"url": seite, "filename": name, "type": "video"},
             referer=referer or seite, abspielen=False)
-        fenster.view.clear("Videoadresse wird gesucht …")
+        fenster.view.clear("Looking up video address …")
         suche = AdresseAufloesenTask(self)
         suche.log.connect(self.ctx.log)
         suche.gefunden.connect(self._on_fenster_adresse)
@@ -3365,8 +3368,8 @@ class MediaPage(QWidget):
         fenster = self._fenster_zur_suche()
         if fenster is not None:
             fenster.view.clear(
-                "Auf dieser Seite liess sich kein Video finden — weder yt-dlp "
-                "noch der Browser wurden fündig.")
+                "No video could be found on this page — neither yt-dlp "
+                "nor the browser found one.")
 
     def _open_video_window(self, item, referer=None, abspielen=True):
         window = VideoWindow(item["filename"], item["url"], self._colors)
@@ -3389,7 +3392,7 @@ class MediaPage(QWidget):
             stelle = self.video_view.current_position()
             lokal = self.video_view.local_path()
             self.video_view.pause()
-            self.ctx.toast("Wiedergabe ins eigene Fenster übernommen", "info")
+            self.ctx.toast("Playback moved to a separate window", "info")
 
         window.show()
         window.play(item["url"], local_path=lokal, start_ms=stelle)
@@ -3440,17 +3443,17 @@ class MediaPage(QWidget):
 
     def _open_url_in_browser(self):
         if not self.selected_item:
-            self.ctx.toast("Zuerst eine Datei auswählen.", "warning")
+            self.ctx.toast("Select a file first.", "warning")
             return
         self.ctx.open_in_browser(self.selected_item["url"], new_tab=True)
 
     def _copy_url(self):
         if self.selected_item:
             QGuiApplication.clipboard().setText(self.selected_item["url"])
-            self.ctx.toast("URL kopiert", "success")
+            self.ctx.toast("URL copied", "success")
 
     def _browse_folder(self):
-        folder = QFileDialog.getExistingDirectory(self, "Zielordner wählen", self.path_input.text())
+        folder = QFileDialog.getExistingDirectory(self, "Choose target folder", self.path_input.text())
         if folder:
             self.path_input.setText(folder)
             self._zielordner_merken()
@@ -3474,7 +3477,7 @@ class MediaPage(QWidget):
             else:
                 subprocess.Popen(["xdg-open", str(path)])
         except Exception as e:
-            self.ctx.toast(f"Ordner nicht erreichbar: {e}", "error")
+            self.ctx.toast(f"Folder not accessible: {e}", "error")
 
     # ------------------------------------------------------------------
     # Kontextmenü & Blacklist
@@ -3494,19 +3497,19 @@ class MediaPage(QWidget):
             item = selected[0]
             domain = urlparse(item["url"]).netloc
             if item["type"] == "video":
-                menu.addAction(icons.icon("play", muted, 15), "Video im Player öffnen",
+                menu.addAction(icons.icon("play", muted, 15), "Open video in player",
                                lambda: self._open_item(item))
                 # Nicht jede Videoadresse lässt sich abspielen — hinter einem
                 # JSON-Fund steckt oft eine Seite oder ein Stream, mit dem der
                 # Player nichts anfangen kann. Dann hilft der Browser.
-                menu.addAction(icons.icon("globe", muted, 15), "Adresse im Browser öffnen",
+                menu.addAction(icons.icon("globe", muted, 15), "Open address in browser",
                                lambda: self.ctx.open_in_browser(item["url"], new_tab=True))
             else:
-                menu.addAction(icons.icon("globe", muted, 15), "Im eingebauten Browser öffnen",
+                menu.addAction(icons.icon("globe", muted, 15), "Open in built-in browser",
                                lambda: self._open_item(item))
-            menu.addAction(icons.icon("copy", muted, 15), "URL kopieren",
+            menu.addAction(icons.icon("copy", muted, 15), "Copy URL",
                            lambda: (QGuiApplication.clipboard().setText(item["url"]),
-                                    self.ctx.toast("URL kopiert", "success")))
+                                    self.ctx.toast("URL copied", "success")))
 
             # Auflösung dieser Zeile in den Filter holen. So muss das Menü oben
             # nicht alle hundert gefundenen Grössen anbieten — nur die, die
@@ -3515,42 +3518,42 @@ class MediaPage(QWidget):
                 masse = _size_key(item)
                 menu.addSeparator()
                 menu.addAction(icons.icon("filter", muted, 15),
-                               f"Nur Auflösung {masse} zeigen",
+                               f"Show only resolution {masse}",
                                lambda: self._add_size_to_filter(item, allein=True))
                 menu.addAction(icons.icon("plus", muted, 15),
-                               f"Auflösung {masse} zum Filter hinzufügen",
+                               f"Add resolution {masse} to filter",
                                lambda: self._add_size_to_filter(item))
 
             if item.get("type") == "video":
                 self._abschnitt_menue(menu, [item])
 
             menu.addSeparator()
-            self._sperr_menue(menu, f"Domain sperren  ({domain})", [f"*{domain}*"])
-            self._sperr_menue(menu, f"Dateiname sperren  ({item['filename']})",
+            self._sperr_menue(menu, f"Block domain  ({domain})", [f"*{domain}*"])
+            self._sperr_menue(menu, f"Block file name  ({item['filename']})",
                               [f"*{item['filename']}*"])
-            self._sperr_menue(menu, "Genau diese URL sperren", [item["url"]])
+            self._sperr_menue(menu, "Block this exact URL", [item["url"]])
             menu.addSeparator()
-            menu.addAction(icons.icon("trash", muted, 15), "Aus Liste entfernen",
+            menu.addAction(icons.icon("trash", muted, 15), "Remove from list",
                            lambda: self._remove(selected))
         else:
             n = len(selected)
-            menu.addAction(icons.icon("check-square", muted, 15), f"{n} anhaken",
+            menu.addAction(icons.icon("check-square", muted, 15), f"Check {n}",
                            lambda: self._set_checked(selected, True))
-            menu.addAction(icons.icon("square", muted, 15), f"{n} abwählen",
+            menu.addAction(icons.icon("square", muted, 15), f"Uncheck {n}",
                            lambda: self._set_checked(selected, False))
             videos = [x for x in selected if x.get("type") == "video"]
             if videos:
                 self._abschnitt_menue(menu, videos)
 
             menu.addSeparator()
-            self._sperr_menue(menu, f"{n} Dateinamen sperren",
+            self._sperr_menue(menu, f"Block {n} file names",
                               [f"*{x['filename']}*" for x in selected])
-            self._sperr_menue(menu, "Domains sperren",
+            self._sperr_menue(menu, "Block domains",
                               [f"*{urlparse(x['url']).netloc}*"
                                for x in selected if urlparse(x["url"]).netloc])
-            self._sperr_menue(menu, f"{n} URLs sperren", [x["url"] for x in selected])
+            self._sperr_menue(menu, f"Block {n} URLs", [x["url"] for x in selected])
             menu.addSeparator()
-            menu.addAction(icons.icon("trash", muted, 15), f"{n} aus Liste entfernen",
+            menu.addAction(icons.icon("trash", muted, 15), f"Remove {n} from list",
                            lambda: self._remove(selected))
 
         menu.exec(ansicht.viewport().mapToGlobal(pos))
@@ -3579,17 +3582,17 @@ class MediaPage(QWidget):
         """„Nur den Anfang laden" — für lange Videos, die man erst sichten will."""
         muted = (self._colors or {}).get("text_muted", "#8b99ad")
         unter = menu.addMenu(icons.icon("scissors", muted, 15),
-                             "Nur den Anfang laden"
-                             + (f"  ({len(videos)} Videos)" if len(videos) > 1 else ""))
-        for sekunden, text in ((15, "erste 15 Sekunden"),
-                               (30, "erste 30 Sekunden"),
-                               (60, "erste Minute")):
+                             "Download only the beginning"
+                             + (f"  ({len(videos)} videos)" if len(videos) > 1 else ""))
+        for sekunden, text in ((15, "First 15 seconds"),
+                               (30, "First 30 seconds"),
+                               (60, "First minute")):
             unter.addAction(icons.icon("scissors", muted, 15), text,
                             lambda s=sekunden: self._abschnitt_setzen(videos, s))
         if any(v.get("abschnitt") for v in videos):
             unter.addSeparator()
             unter.addAction(icons.icon("rotate-ccw", muted, 15),
-                            "Begrenzung aufheben",
+                            "Remove limit",
                             lambda: self._abschnitt_loeschen(videos))
 
     def _abschnitt_loeschen(self, videos):
@@ -3605,7 +3608,7 @@ class MediaPage(QWidget):
                     item["stream"] = False
                 weg += 1
         if weg:
-            self.ctx.toast(f"Begrenzung bei {weg} Video(s) aufgehoben", "info")
+            self.ctx.toast(f"Limit removed for {weg} video(s)", "info")
 
     def _sperr_menue(self, menu, text, muster):
         """Ein Sperr-Eintrag, aufgefächert nach Reichweite.
@@ -3621,13 +3624,13 @@ class MediaPage(QWidget):
         muted = (self._colors or {}).get("text_muted", "#8b99ad")
         unter = menu.addMenu(icons.icon("slash", muted, 15), text)
 
-        unter.addAction(icons.icon("slash", muted, 15), "… dauerhaft",
+        unter.addAction(icons.icon("slash", muted, 15), "… permanently",
                         lambda: self._blacklist(muster, "dauerhaft"))
         wirt = seiten_schluessel(self.url_input.text().strip())
         if wirt:
-            unter.addAction(icons.icon("globe", muted, 15), f"… nur auf {wirt}",
+            unter.addAction(icons.icon("globe", muted, 15), f"… only on {wirt}",
                             lambda: self._blacklist(muster, "seite"))
-        unter.addAction(icons.icon("clock", muted, 15), "… nur in diesem Scan",
+        unter.addAction(icons.icon("clock", muted, 15), "… only in this scan",
                         lambda: self._blacklist(muster, "scan"))
 
     def _blacklist(self, patterns, reichweite="dauerhaft"):
@@ -3658,7 +3661,7 @@ class MediaPage(QWidget):
         # Der Zwischenspeicher wird nebenher ausgemistet und meldet sich selbst,
         # wenn er durch ist — die Liste hier steht sofort richtig da.
         self.purge_cache()
-        self.ctx.toast(f"{added} Sperrmuster ergänzt", "success")
+        self.ctx.toast(f"{added} block patterns added", "success")
 
     def _sperren_sitzung(self, patterns):
         """Nur für den laufenden Scan — wird nirgends abgelegt."""
@@ -3670,16 +3673,16 @@ class MediaPage(QWidget):
         self._refilter()
         # Kein `purge_cache`: was nur diesen Lauf betrifft, darf den gemerkten
         # Stand nicht anfassen.
-        self.ctx.log(f"{len(neu)} Muster gelten für diesen Scan "
-                     f"({len(self._sitzungs_muster)} insgesamt) — beim nächsten "
-                     "Scan sind sie wieder weg", "info")
-        self.ctx.toast(f"{len(neu)} Muster nur für diesen Scan", "success")
+        self.ctx.log(f"{len(neu)} patterns apply to this scan "
+                     f"({len(self._sitzungs_muster)} in total) — they are gone "
+                     "with the next scan", "info")
+        self.ctx.toast(f"{len(neu)} patterns for this scan only", "success")
 
     def _sperren_seite(self, patterns):
         """Nur auf dieser Seite — bleibt, gilt aber nirgends sonst."""
         wirt = seiten_schluessel(self.url_input.text().strip())
         if not wirt:
-            self.ctx.toast("Ohne Adresse lässt sich keine Seite zuordnen.", "warning")
+            self.ctx.toast("Without an address, no page can be assigned.", "warning")
             return
         alle = dict(self.ctx.settings.get(SEITEN_SCHLUESSEL) or {})
         liste = list(alle.get(wirt) or [])
@@ -3691,9 +3694,9 @@ class MediaPage(QWidget):
         save_settings(self.ctx.settings)
         self._scan_muster_nachziehen()
         self._refilter()
-        self.ctx.log(f"{len(neu)} Muster gelten nur auf {wirt} — nachzusehen "
-                     "unter Einstellungen → Blacklist", "info")
-        self.ctx.toast(f"{len(neu)} Muster nur für {wirt}", "success")
+        self.ctx.log(f"{len(neu)} patterns apply only on {wirt} — see "
+                     "Settings → Blocklist", "info")
+        self.ctx.toast(f"{len(neu)} patterns for {wirt} only", "success")
 
     # Die Einstellungen, von denen die Sperrprüfung abhängt.
     FILTER_KEYS = ("blacklisted_patterns", "filter_junk_icons",
@@ -3762,9 +3765,9 @@ class MediaPage(QWidget):
         if geputzt["items"] or geputzt["masse"]:
             self.ctx.media_cache.speichern()
             self.ctx.log(
-                f"Zwischenspeicher bereinigt: {geputzt['items']} Treffer, "
-                f"{geputzt['masse']} Auflösungen, {geputzt['seiten']} Seiten "
-                "ganz entfernt", "info")
+                f"Cache cleaned: {geputzt['items']} results, "
+                f"{geputzt['masse']} resolutions, {geputzt['seiten']} pages "
+                "removed entirely", "info")
 
     def _refilter(self):
         # Dieselbe Prüfung wie im Scan — sonst verschwindet hier etwas anderes
@@ -3781,7 +3784,7 @@ class MediaPage(QWidget):
         self._update_counts()
         self.ctx.update_action_button()
         if removed:
-            self.ctx.log(f"{removed} Einträge durch Blacklist entfernt", "info")
+            self.ctx.log(f"{removed} entries removed by blocklist", "info")
 
     # ------------------------------------------------------------------
 

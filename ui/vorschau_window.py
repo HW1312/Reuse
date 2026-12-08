@@ -41,7 +41,7 @@ class VorschauWindow(RahmenlosMixin, QWidget):
     def __init__(self, colors, parent=None):
         super().__init__(parent, Qt.Window | Qt.FramelessWindowHint)
         self.setObjectName("vorschauWindow")
-        self.setWindowTitle("Vorschau — Reuse")
+        self.setWindowTitle("Preview — Reuse")
         self.resize(560, 420)
         self.setMinimumSize(320, 240)
 
@@ -73,16 +73,16 @@ class VorschauWindow(RahmenlosMixin, QWidget):
     def _build_head(self):
         kopf = Griffleiste("vorschauHeader", vollbild=False, parent=self)
         head = hbox(kopf, spacing=SP_2)
-        self.lbl_name = Label("Vorschau", role="cardTitle", elide=True)
+        self.lbl_name = Label("Preview", role="cardTitle", elide=True)
         head.addWidget(self.lbl_name, 1)
         self.lbl_info = Label("", role="hint")
         head.addWidget(self.lbl_info)
 
-        self.btn_top = IconButton("pin", "Immer im Vordergrund", size=15)
+        self.btn_top = IconButton("pin", "Always on top", size=15)
         self.btn_top.setCheckable(True)
         self.btn_top.toggled.connect(self._top_umschalten)
         head.addWidget(self.btn_top)
-        self.btn_zu = IconButton("x", "Schliessen  (Esc)", size=15, on_click=self.close)
+        self.btn_zu = IconButton("x", "Close  (Esc)", size=15, on_click=self.close)
         head.addWidget(self.btn_zu)
         return kopf
 
@@ -97,7 +97,7 @@ class VorschauWindow(RahmenlosMixin, QWidget):
         self._eintrag = dict(eintrag)
         url = eintrag["url"]
         name = eintrag.get("filename") or url
-        self.setWindowTitle(f"{name} — Vorschau")
+        self.setWindowTitle(f"{name} — Preview")
         self.lbl_name.setText(name)
         self.lbl_name.setToolTip(name)
         self.lbl_url.setText(url)
@@ -123,7 +123,7 @@ class VorschauWindow(RahmenlosMixin, QWidget):
         # Stoppt auch den Ton eines Videos, das vorher hier lief.
         self.video_view.clear("")
         self.stapel.setCurrentIndex(0)
-        self.image_view.clear("Vorschau wird geladen …")
+        self.image_view.clear("Loading preview …")
         self.laden_task.start(url, referer=self.seite())
 
     def _bild_geladen(self, url, data, content_type):
@@ -166,13 +166,13 @@ class VorschauWindow(RahmenlosMixin, QWidget):
             pfad = video_cache_path(url)
             pfad.write_bytes(data)
         except OSError as e:
-            self.image_view.clear(f"Format kann nicht angezeigt werden\n{e}")
+            self.image_view.clear(f"Format can't be displayed\n{e}")
             return
         self._video_zeigen(url, lokal=str(pfad))
 
     def _bild_fehler(self, url, meldung):
         if url == self._eintrag.get("url"):
-            self.image_view.clear(f"Vorschau nicht ladbar\n{meldung[:80]}")
+            self.image_view.clear(f"Preview couldn't be loaded\n{meldung[:80]}")
 
     def _info_setzen(self, anzahl, breite=0, hoehe=0):
         teile = [self._typ()]

@@ -160,7 +160,7 @@ def laender_text(provider):
     auf einer Klasse gäbe eine Property nur sich selbst zurück statt des
     Werts — ein Fehler, der erst beim Zeichnen der Oberfläche auffiele.
     """
-    return "weltweit" if "*" in provider.laender else " · ".join(provider.laender)
+    return "worldwide" if "*" in provider.laender else " · ".join(provider.laender)
 
 
 # -- Registry ----------------------------------------------------------------

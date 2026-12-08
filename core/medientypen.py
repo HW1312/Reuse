@@ -313,17 +313,17 @@ def bestimme(url, content_type=None, kopf=None, standard_art=None):
     """
     ext, art, quelle = _bestimme_roh(url, content_type, kopf, standard_art)
     if art == "image" and is_animated(kopf):
-        return ext, "gif", f"{quelle}, animiert"
+        return ext, "gif", f"{quelle}, animated"
     return ext, art, quelle
 
 
 def _bestimme_roh(url, content_type, kopf, standard_art):
     if ist_html(kopf, content_type or ""):
-        return "", "html", "HTML-Antwort"
+        return "", "html", "HTML response"
 
     aus_bytes = sniff_ext(kopf)
     if aus_bytes:
-        return aus_bytes, art_von_ext(aus_bytes, standard_art), "Dateiinhalt"
+        return aus_bytes, art_von_ext(aus_bytes, standard_art), "file content"
 
     mime = mime_normalisieren(content_type)
     aus_mime = MIME_ZU_EXT.get(mime)
@@ -335,13 +335,13 @@ def _bestimme_roh(url, content_type, kopf, standard_art):
     # benennen dürfte. Nur bekannte Medien-Endungen taugen als Ergebnis.
     belegbar = aus_url if aus_url in ART_VON_EXT else ""
     if belegbar and aus_url not in _MEHRDEUTIG:
-        return belegbar, ART_VON_EXT[belegbar], "Adresse"
+        return belegbar, ART_VON_EXT[belegbar], "URL"
 
     # Der Server nennt wenigstens die Gattung — das reicht für die Einordnung,
     # nicht aber für einen Dateinamen.
     if mime.startswith("video/"):
-        return belegbar, "video", "Content-Type (Gattung)"
+        return belegbar, "video", "Content-Type (major type)"
     if mime.startswith("image/"):
-        return belegbar, "image", "Content-Type (Gattung)"
+        return belegbar, "image", "Content-Type (major type)"
 
-    return belegbar, art_von_ext(belegbar, standard_art), "unbestimmt"
+    return belegbar, art_von_ext(belegbar, standard_art), "undetermined"

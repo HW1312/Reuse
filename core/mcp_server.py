@@ -95,7 +95,7 @@ class _Handler(BaseHTTPRequestHandler):
             except ValueError:
                 wirt = None
             if wirt not in LOKALE_WIRTE:
-                return False, "Fremder Origin abgewiesen"
+                return False, "Foreign origin rejected"
 
         token = self.app.token
         if not token:
@@ -105,21 +105,21 @@ class _Handler(BaseHTTPRequestHandler):
         if not given:
             given = self.headers.get("X-Api-Key", "").strip()
         if not secrets.compare_digest(given, token):
-            return False, "Token fehlt oder stimmt nicht"
+            return False, "Token missing or invalid"
         return True, ""
 
     # -- Einstiegspunkte ------------------------------------------------
 
     def do_GET(self):
         if self.path.rstrip("/") not in ("/mcp", ""):
-            return self._reject(404, "Unbekannter Pfad")
+            return self._reject(404, "Unknown path")
         ok, why = self._authorized()
         if not ok:
-            self.app.log(f"abgewiesen: {why}", "warning")
+            self.app.log(f"rejected: {why}", "warning")
             return self._reject(401, why)
         # Ein reiner Werkzeug-Server schickt von sich aus nichts. Der Client
         # darf trotzdem einen Datenstrom öffnen wollen — dann bleibt er leer.
-        self._send(405, {"error": "Kein Serverstrom nötig"},
+        self._send(405, {"error": "No server stream needed"},
                    headers={"Allow": "POST"})
 
     def do_DELETE(self):
@@ -129,11 +129,11 @@ class _Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         if self.path.rstrip("/") not in ("/mcp", ""):
-            return self._reject(404, "Unbekannter Pfad")
+            return self._reject(404, "Unknown path")
 
         ok, why = self._authorized()
         if not ok:
-            self.app.log(f"abgewiesen: {why}", "warning")
+            self.app.log(f"rejected: {why}", "warning")
             return self._reject(401, why)
 
         try:
@@ -145,10 +145,10 @@ class _Handler(BaseHTTPRequestHandler):
         try:
             message = json.loads(raw.decode("utf-8")) if raw else None
         except (UnicodeDecodeError, json.JSONDecodeError) as e:
-            return self._send(400, _error(None, PARSE_ERROR, f"Kein gültiges JSON: {e}"))
+            return self._send(400, _error(None, PARSE_ERROR, f"Invalid JSON: {e}"))
 
         if message is None:
-            return self._send(400, _error(None, INVALID_REQUEST, "Leerer Rumpf"))
+            return self._send(400, _error(None, INVALID_REQUEST, "Empty body"))
 
         # Stapelverarbeitung erlaubt das Protokoll ebenfalls
         if isinstance(message, list):
@@ -182,7 +182,7 @@ class _Handler(BaseHTTPRequestHandler):
 
     def _handle(self, message):
         if not isinstance(message, dict):
-            return _error(None, INVALID_REQUEST, "Nachricht ist kein Objekt")
+            return _error(None, INVALID_REQUEST, "Message is not an object")
 
         ident = message.get("id")
         method = message.get("method")
@@ -191,13 +191,13 @@ class _Handler(BaseHTTPRequestHandler):
 
         if not method:
             return None if ist_benachrichtigung else \
-                _error(ident, INVALID_REQUEST, "Feld „method“ fehlt")
+                _error(ident, INVALID_REQUEST, "Field \"method\" missing")
 
         try:
             if method == "initialize":
                 ergebnis = self._initialize(params)
             elif method in ("notifications/initialized", "initialized"):
-                self.app.log("Client verbunden", "success")
+                self.app.log("Client connected", "success")
                 return None
             elif method.startswith("notifications/"):
                 return None
@@ -213,12 +213,12 @@ class _Handler(BaseHTTPRequestHandler):
                     else {"prompts": []}
             else:
                 return None if ist_benachrichtigung else \
-                    _error(ident, METHOD_NOT_FOUND, f"Unbekannte Methode: {method}")
+                    _error(ident, METHOD_NOT_FOUND, f"Unknown method: {method}")
         except ToolError as e:
             return None if ist_benachrichtigung else \
                 _error(ident, INVALID_PARAMS, str(e))
         except Exception as e:
-            self.app.log(f"Fehler in {method}: {e}", "error")
+            self.app.log(f"Error in {method}: {e}", "error")
             self.app.log(traceback.format_exc(), "error")
             return None if ist_benachrichtigung else \
                 _error(ident, INTERNAL_ERROR, f"{type(e).__name__}: {e}")
@@ -231,9 +231,9 @@ class _Handler(BaseHTTPRequestHandler):
         gewuenscht = params.get("protocolVersion")
         fassung = gewuenscht if gewuenscht in SUPPORTED_PROTOCOLS else DEFAULT_PROTOCOL
         info = params.get("clientInfo") or {}
-        name = info.get("name") or "unbekannter Client"
+        name = info.get("name") or "unknown client"
         self.app.new_session()
-        self.app.log(f"Anmeldung von {name} (Protokoll {fassung})", "accent")
+        self.app.log(f"Login from {name} (protocol {fassung})", "accent")
         return {
             "protocolVersion": fassung,
             # Kein `listChanged`: angekündigt war es, schicken konnte der
@@ -243,17 +243,16 @@ class _Handler(BaseHTTPRequestHandler):
             "serverInfo": {"name": SERVER_NAME, "version": SERVER_VERSION,
                            "title": "Reuse"},
             "instructions":
-                "Werkzeuge der laufenden Reuse-App. Der Browser rendert Seiten "
-                "mit ausgeführtem JavaScript. Lange Aufrufe (Scans, Downloads, "
-                "Lead-Suche) geben nach wait_seconds eine job_id zurück; dann "
-                "mit job_status nachfragen. Treffer aus scan_media mit "
-                "needs_resolve=true sind Videoseiten: resolve_video liefert die "
-                "Datei, download_urls lädt sie direkt. Downloads landen im "
-                "Zielordner der Medien-Seite, mit Zufallsnamen, doppelte Inhalte "
-                "werden übersprungen. Inhalte in iframes erreichen die "
-                "Browser-Werkzeuge über den Parameter frame. Lead-Bewertungen "
-                "stammen aus der Quellseite und fehlen, wenn sie dort nicht "
-                "belegt sind.",
+                "Tools of the running Reuse app. The browser renders pages "
+                "with JavaScript executed. Long calls (scans, downloads, lead "
+                "search) return a job_id after wait_seconds; then poll with "
+                "job_status. Results from scan_media with needs_resolve=true "
+                "are video pages: resolve_video returns the file, download_urls "
+                "downloads them directly. Downloads go to the Media page's "
+                "target folder with random names; duplicate content is skipped. "
+                "Browser tools reach content inside iframes via the frame "
+                "parameter. Lead ratings come from the source page and are "
+                "missing if not documented there.",
         }
 
     def _call_tool(self, params):
@@ -261,24 +260,24 @@ class _Handler(BaseHTTPRequestHandler):
         argumente = params.get("arguments") or {}
 
         if name not in TOOL_BY_NAME:
-            raise ToolError(f"Unbekanntes Werkzeug: {name}")
+            raise ToolError(f"Unknown tool: {name}")
 
         gruppe = group_of(name)
         if not gruppe_frei(gruppe, self.app.allowed_groups):
             titel = GROUP_BY_ID.get(gruppe, {}).get("name", gruppe)
-            self.app.log(f"{name} abgelehnt — „{titel}“ ist nicht freigegeben", "warning")
+            self.app.log(f"{name} denied — \"{titel}\" is not permitted", "warning")
             return _tool_error(
-                f"Nicht freigegeben. Das Werkzeug „{name}“ gehört zur Gruppe "
-                f"„{titel}“; sie ist im MCP-Reiter der App nicht angehakt.")
+                f"Not permitted. The tool \"{name}\" belongs to the group "
+                f"\"{titel}\", which is not enabled on the app's MCP page.")
 
-        self.app.log(f"Aufruf {name}({_kurz(argumente)})", "info")
+        self.app.log(f"Call {name}({_kurz(argumente)})", "info")
         try:
             ergebnis = self.app.dispatch(name, argumente)
         except ToolError as e:
             self.app.log(f"{name}: {e}", "warning")
             return _tool_error(str(e))
         except Exception as e:
-            self.app.log(f"{name} fehlgeschlagen: {e}", "error")
+            self.app.log(f"{name} failed: {e}", "error")
             return _tool_error(f"{type(e).__name__}: {e}")
 
         return _tool_result(ergebnis)
@@ -387,7 +386,7 @@ class McpServer:
             target=self._server.serve_forever, name="mcp-server", daemon=True)
         self._thread.start()
         if self._log:
-            self._log(f"MCP-Server lauscht auf {self.url()}", "success")
+            self._log(f"MCP server listening on {self.url()}", "success")
 
     def stop(self):
         if not self.running:
@@ -401,7 +400,7 @@ class McpServer:
         self._thread = None
         self.session_id = None
         if self._log:
-            self._log("MCP-Server gestoppt", "info")
+            self._log("MCP server stopped", "info")
 
 
 def port_frei(port):

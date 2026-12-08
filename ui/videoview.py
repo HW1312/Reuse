@@ -117,12 +117,12 @@ class PosterGrabber(QObject):
         self._player.setVideoSink(self._sink)
         self._sink.videoFrameChanged.connect(self._on_frame)
         self._player.mediaStatusChanged.connect(self._on_status)
-        self._player.errorOccurred.connect(lambda _e, t: self._give_up(t or "Kein Standbild"))
+        self._player.errorOccurred.connect(lambda _e, t: self._give_up(t or "No still frame"))
 
         self._timeout = QTimer(self)
         self._timeout.setSingleShot(True)
         self._timeout.setInterval(POSTER_TIMEOUT_MS)
-        self._timeout.timeout.connect(lambda: self._give_up("Zeitüberschreitung"))
+        self._timeout.timeout.connect(lambda: self._give_up("Timed out"))
 
         self._target_ms = POSTER_MS
         self._letztes = None
@@ -158,7 +158,7 @@ class PosterGrabber(QObject):
             self._player.play()                   # ohne QAudioOutput bleibt es stumm
             self._player.setPosition(self._target_ms)
         elif status == QMediaPlayer.InvalidMedia:
-            self._give_up("Datei liefert kein Bild")
+            self._give_up("File yields no image")
 
     def _on_frame(self, frame):
         if self._fertig or not frame.isValid():
@@ -346,7 +346,7 @@ class _FullscreenWindow(QWidget):
 
     def __init__(self, stage, controls=None):
         super().__init__(None)
-        self.setWindowTitle("Video — Vollbild")
+        self.setWindowTitle("Video — Full screen")
         self.setStyleSheet("background:#000;")
         aufbau = vbox(self, margins=(0, 0, 0, 0), spacing=0)
         aufbau.addWidget(stage, 1)
@@ -386,7 +386,7 @@ class VideoView(QWidget):
         self._wanted_url = ""
         self._local_path = None
         self._seeking = False
-        self._message = "Wähle links eine Datei aus"
+        self._message = "Select a file on the left"
         self._grabber = None
         self._poster_pending = False
         self._pending_seek = 0
@@ -433,7 +433,7 @@ class VideoView(QWidget):
         self.controls = QWidget()
         controls = hbox(self.controls, spacing=SP_2)
 
-        self.btn_play = IconButton("play", "Abspielen / Pause  (Leertaste)", on_click=self.toggle_play)
+        self.btn_play = IconButton("play", "Play / Pause  (Space)", on_click=self.toggle_play)
         controls.addWidget(self.btn_play)
 
         self.lbl_time = Label("0:00", role="hint")
@@ -453,24 +453,24 @@ class VideoView(QWidget):
         self.lbl_total.setMinimumWidth(42)
         controls.addWidget(self.lbl_total)
 
-        self.btn_mute = IconButton("volume", "Ton aus", on_click=self._toggle_mute)
+        self.btn_mute = IconButton("volume", "Mute", on_click=self._toggle_mute)
         controls.addWidget(self.btn_mute)
 
         self.volume = QSlider(Qt.Horizontal)
         self.volume.setRange(0, 100)
         self.volume.setValue(volume_store.value())
         self.volume.setFixedWidth(76)
-        self.volume.setToolTip("Lautstärke")
+        self.volume.setToolTip("Volume")
         self.volume.valueChanged.connect(self._on_volume)
         controls.addWidget(self.volume)
 
-        self.btn_full = IconButton("maximize", "Vollbild  (Doppelklick, Esc beendet)",
+        self.btn_full = IconButton("maximize", "Full screen  (double-click, Esc to exit)",
                                    on_click=self._toggle_fullscreen)
         controls.addWidget(self.btn_full)
 
         root.addWidget(self.controls)
 
-        self.btn_fallback = Button("Herunterladen und lokal abspielen", "download",
+        self.btn_fallback = Button("Download and play locally", "download",
                                    variant="ghost", on_click=self._request_fallback)
         self.btn_fallback.hide()
         root.addWidget(self.btn_fallback)
@@ -507,13 +507,13 @@ class VideoView(QWidget):
         else:
             qurl = QUrl(target)
 
-        self._show_message("Video wird geladen …")
+        self._show_message("Loading video …")
         self.player.setSource(qurl)
         self._set_controls_enabled(True)
         if autoplay:
             self.player.play()
 
-    def clear(self, message="Wähle links eine Datei aus"):
+    def clear(self, message="Select a file on the left"):
         self._end_fullscreen()          # ohne Video kein Vollbild
         self.player.stop()
         self.player.setSource(QUrl())
@@ -549,7 +549,7 @@ class VideoView(QWidget):
         self.btn_fallback.hide()
         self.placeholder.set_clickable(False)
         self._set_controls_enabled(False)
-        self._show_message("Video wird geladen …")
+        self._show_message("Loading video …")
 
     def wants(self, url):
         """Gilt eine Antwort auf `url` noch, oder ist längst etwas anderes dran?"""
@@ -566,9 +566,9 @@ class VideoView(QWidget):
         if self._local_path is not None or not self._fehlgeschlagen:
             return
         self._show_message(
-            "Der Server gibt dieses Video nur an seine eigene Seite heraus "
-            "(Hotlink-Schutz).\nMit „Herunterladen und lokal abspielen“ "
-            "läuft es — dabei geht die Herkunftsseite als Referer mit.")
+            "The server only serves this video to its own site "
+            "(hotlink protection).\nWith “Download and play locally” "
+            "it plays — the source page is sent as the referer.")
 
     def load_poster(self, path):
         """Zieht aus `path` ein Standbild und zeigt es als Vorschau."""
@@ -624,7 +624,7 @@ class VideoView(QWidget):
     def _toggle_mute(self):
         self.audio.setMuted(not self.audio.isMuted())
         self.btn_mute.set_icon_name("volume-x" if self.audio.isMuted() else "volume")
-        self.btn_mute.setToolTip("Ton an" if self.audio.isMuted() else "Ton aus")
+        self.btn_mute.setToolTip("Unmute" if self.audio.isMuted() else "Mute")
 
     def _on_volume(self, value):
         """Regler bewegt — Wert gilt ab jetzt für alle Ansichten."""
@@ -684,9 +684,9 @@ class VideoView(QWidget):
         self.player.setVideoOutput(flaeche)
         flaeche.setFocus()
 
-        self.btn_full.setToolTip("Vollbild beenden  (Esc)")
+        self.btn_full.setToolTip("Exit full screen  (Esc)")
         # Im kleinen Fenster bleibt sonst die letzte Meldung stehen.
-        self.placeholder.set_text("Video läuft im Vollbild — Esc beendet")
+        self.placeholder.set_text("Video is playing in full screen — Esc to exit")
         self.placeholder.set_clickable(False)
         self.stack.setCurrentIndex(0)
 
@@ -703,7 +703,7 @@ class VideoView(QWidget):
         self.stack.setCurrentIndex(1 if self._source_url else 0)
         fenster.close()
         fenster.deleteLater()
-        self.btn_full.setToolTip("Vollbild  (Doppelklick, Esc beendet)")
+        self.btn_full.setToolTip("Full screen  (double-click, Esc to exit)")
 
     def _request_fallback(self):
         ziel = self._source_url or self._wanted_url
@@ -733,21 +733,21 @@ class VideoView(QWidget):
                 self.player.setPosition(ziel)
             self._show_video()
         elif status == QMediaPlayer.InvalidMedia:
-            self._fail("Dieses Format kann nicht abgespielt werden.")
+            self._fail("This format can't be played.")
         elif status == QMediaPlayer.EndOfMedia:
             self.player.setPosition(0)
 
     def _on_error(self, error, text):
         if error == QMediaPlayer.NoError:
             return
-        self._fail(text or "Wiedergabe fehlgeschlagen.")
+        self._fail(text or "Playback failed.")
 
     def _fail(self, text):
         self._fehlgeschlagen = True
         hinweis = ""
         if self._local_path is None and self._source_url:
-            hinweis = "  Manche Server liefern Videos nur an ihre eigene Seite aus — " \
-                      "ein Klick aufs Bild holt die Datei her."
+            hinweis = "  Some servers only serve videos to their own site — " \
+                      "click the image to fetch the file."
             self.btn_fallback.show()
             # Wenigstens ein Standbild zeigen, statt nur die Meldung. Ein
             # Fehlschlag meldet sich zweimal (Signal *und* Status), einmal reicht.

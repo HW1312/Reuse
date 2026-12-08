@@ -76,7 +76,7 @@ tr:hover td {{ background: {c['surface_hover']}; }}
 
 def _doc(title, c, body, head_extra=""):
     return f"""<!DOCTYPE html>
-<html lang="de"><head>
+<html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{html_mod.escape(title)}</title>
@@ -90,12 +90,12 @@ def _doc(title, c, body, head_extra=""):
 # ----------------------------------------------------------------------
 
 QUICK_LINKS = [
-    ("https://duckduckgo.com", "DuckDuckGo", "Websuche ohne Tracking"),
-    ("https://www.local.ch", "local.ch", "Schweizer Firmenverzeichnis"),
-    ("https://www.search.ch/tel", "search.ch", "Telefonbuch Schweiz"),
-    ("https://www.gelbeseiten.de", "Gelbe Seiten", "Firmenverzeichnis Deutschland"),
-    ("https://www.openstreetmap.org", "OpenStreetMap", "Karten & Adressen"),
-    ("https://www.google.com/maps", "Google Maps", "Standorte & Routen"),
+    ("https://duckduckgo.com", "DuckDuckGo", "Web search without tracking"),
+    ("https://www.local.ch", "local.ch", "Swiss business directory"),
+    ("https://www.search.ch/tel", "search.ch", "Swiss phone book"),
+    ("https://www.gelbeseiten.de", "Gelbe Seiten", "German business directory"),
+    ("https://www.openstreetmap.org", "OpenStreetMap", "Maps & addresses"),
+    ("https://www.google.com/maps", "Google Maps", "Places & directions"),
 ]
 
 
@@ -123,13 +123,13 @@ def start_page(c, status=None):
     if "blocker_an" in s:
         if s.get("blocker_an"):
             regeln = f"{s.get('regeln', 0):,}".replace(",", "'")
-            chips.append(("ok", f"Blocker aktiv · {regeln} Regeln"))
+            chips.append(("ok", f"Blocker on · {regeln} rules"))
         else:
-            chips.append(("warn", "Blocker ausgeschaltet"))
-        chips.append(("ok", "Do-Not-Track wird gesendet") if s.get("dnt", True)
-                     else ("warn", "Do-Not-Track aus"))
+            chips.append(("warn", "Blocker off"))
+        chips.append(("ok", "Do Not Track is sent") if s.get("dnt", True)
+                     else ("warn", "Do Not Track off"))
         chips.append(("ok", f"Proxy · {s['proxy']}") if s.get("proxy")
-                     else ("neutral", "Direkte Verbindung"))
+                     else ("neutral", "Direct connection"))
     chips_html = "".join(
         f'<span class="chip {tone}"><span class="dot"></span>{html_mod.escape(text)}</span>'
         for tone, text in chips
@@ -216,7 +216,7 @@ def start_page(c, status=None):
 <div class="shell">
   <div class="topline">
     <span>Reuse · Browser</span>
-    <span class="safe">Privat &amp; lokal</span>
+    <span class="safe">Private &amp; local</span>
   </div>
   <div class="hero">
     <svg class="sigil" width="58" height="64" viewBox="0 0 24 26" fill="none">
@@ -231,32 +231,32 @@ def start_page(c, status=None):
       <path d="M8.4 12.4l2.5 2.6 4.7-5" stroke="url(#sg)" stroke-width="1.8"
             stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
-    <h1>Privat. Lokal. Ohne Spuren.</h1>
-    <p class="sub">Links einfügen oder direkt suchen — alles öffnet sich hier in
-       der App, mit Blocker und Proxy an Bord. Nichts verlässt deinen Rechner.</p>
+    <h1>Private. Local. No traces.</h1>
+    <p class="sub">Paste a link or search directly — everything opens right here in
+       the app, with blocker and proxy on board. Nothing leaves your computer.</p>
     <form class="omni" id="omni" autocomplete="off">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none"
            stroke="{c['text_muted']}" stroke-width="2" stroke-linecap="round">
         <circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/>
       </svg>
       <input id="q" spellcheck="false"
-             placeholder="Link einfügen oder privat suchen …">
-      <button type="submit">Los</button>
+             placeholder="Paste a link or search privately …">
+      <button type="submit">Go</button>
     </form>
-    <div class="engine">Suche läuft über {html_mod.escape(such_host)} — ohne Tracking</div>
+    <div class="engine">Search runs via {html_mod.escape(such_host)} — without tracking</div>
     {trust_html}
   </div>
   <div class="bereich">
-    <p class="label">Schnellzugriff</p>
+    <p class="label">Quick access</p>
     <div class="grid">{tiles}</div>
   </div>
   <div class="keys">
-    <span><span class="kbd">Strg</span>+<span class="kbd">T</span> neuer Tab</span>
-    <span><span class="kbd">Strg</span>+<span class="kbd">W</span> Tab schliessen</span>
-    <span><span class="kbd">Strg</span>+<span class="kbd">L</span> Adressleiste</span>
-    <span><span class="kbd">Alt</span>+<span class="kbd">←</span> zurück</span>
-    <span><span class="kbd">F5</span> neu laden</span>
-    <span><span class="kbd">Strg</span>+<span class="kbd">+/−</span> Zoom</span>
+    <span><span class="kbd">Ctrl</span>+<span class="kbd">T</span> new tab</span>
+    <span><span class="kbd">Ctrl</span>+<span class="kbd">W</span> close tab</span>
+    <span><span class="kbd">Ctrl</span>+<span class="kbd">L</span> address bar</span>
+    <span><span class="kbd">Alt</span>+<span class="kbd">←</span> back</span>
+    <span><span class="kbd">F5</span> reload</span>
+    <span><span class="kbd">Ctrl</span>+<span class="kbd">+/−</span> zoom</span>
   </div>
 </div>
 <script>
@@ -276,7 +276,7 @@ function zieladresse(t) {{
   return VORLAGE.replace('{{}}', encodeURIComponent(t));
 }}
 </script>"""
-    return _doc("Start", c, body)
+    return _doc("Home", c, body)
 
 
 # ----------------------------------------------------------------------
@@ -327,12 +327,12 @@ def map_page(lead, c, compact=False):
 
     contact_bits = " · ".join(
         html_mod.escape(x) for x in (address, phone, email) if x and x != "-"
-    ) or "Keine Kontaktdaten hinterlegt"
+    ) or "No contact details available"
 
     if lead.get("rating") is None:
-        rating_pill = '<span class="pill pill-muted">keine Bewertung</span>'
+        rating_pill = '<span class="pill pill-muted">no rating</span>'
     else:
-        title = f' title="Quelle: {html_mod.escape(rating_source)}"' if rating_source else ""
+        title = f' title="Source: {html_mod.escape(rating_source)}"' if rating_source else ""
         rating_pill = f'<span class="pill"{title}>★ {html_mod.escape(rating)}</span>'
 
     header_html = "" if compact else f"""<header>
@@ -383,7 +383,7 @@ def map_page(lead, c, compact=False):
 </style>
 {header_html}
 <div id="map"></div>
-<div id="note">Standort wird gesucht …</div>
+<div id="note">Looking up location …</div>
 <script>
 const DATA = {payload};
 
@@ -399,7 +399,7 @@ const note = document.getElementById('note');
 function popupHtml() {{
   const rows = [];
   if (DATA.address) rows.push(DATA.address);
-  if (DATA.phone)   rows.push('Tel. ' + DATA.phone);
+  if (DATA.phone)   rows.push('Phone ' + DATA.phone);
   if (DATA.email)   rows.push(DATA.email);
   if (DATA.website) rows.push('<a href="' + DATA.website + '">' + DATA.website + '</a>');
   return '<b>' + DATA.name + '</b><br>' + rows.join('<br>');
@@ -431,11 +431,11 @@ async function geocode(q) {{
       }}
     }} catch (e) {{ /* nächste Anfrage probieren */ }}
   }}
-  note.textContent = 'Für diese Adresse wurde kein Kartenpunkt gefunden. ' +
-                     'Die Karte lässt sich trotzdem frei bewegen.';
+  note.textContent = 'No map location was found for this address. ' +
+                     'You can still move the map freely.';
 }})();
 </script>"""
-    return _doc(f"Karte — {name}", c, body, head)
+    return _doc(f"Map — {name}", c, body, head)
 
 
 # ----------------------------------------------------------------------
@@ -454,9 +454,9 @@ def media_page(item, c):
   <source src="{esc_url}">
 </video>
 <p class="muted" style="margin-top:14px;font-size:12px;max-width:520px;text-align:center">
-  Bleibt das Bild schwarz, fehlt dem eingebauten Chromium der Codec (typisch bei
-  H.264/MP4). Der Player auf der Medien-Seite spielt diese Dateien trotzdem —
-  er läuft über Qt Multimedia statt über Chromium.
+  If the picture stays black, the built-in Chromium is missing the codec (typical for
+  H.264/MP4). The player on the Media page still plays these files —
+  it runs on Qt Multimedia instead of Chromium.
 </p>"""
     else:
         stage = f"""
@@ -483,7 +483,7 @@ def media_page(item, c):
   <div class="u">{html_mod.escape(url)}</div>
 </header>
 <main>{stage}</main>"""
-    return _doc(filename or "Medien-Vorschau", c, body)
+    return _doc(filename or "Media preview", c, body)
 
 
 # ----------------------------------------------------------------------
@@ -493,7 +493,7 @@ def media_page(item, c):
 def leads_report(leads, query, location, c):
     if not leads:
         rows = ('<tr><td colspan="7" class="muted" style="padding:26px;text-align:center">'
-                'Keine Leads vorhanden.</td></tr>')
+                'No leads available.</td></tr>')
     else:
         rows = ""
         for i, l in enumerate(leads, 1):
@@ -504,13 +504,13 @@ def leads_report(leads, query, location, c):
             web_cell = (f'<a href="{html_mod.escape(web, quote=True)}">'
                         f'{html_mod.escape(web[:44])}</a>') if web and web != "-" else '<span class="muted">—</span>'
             maps = l.get("maps_url", "")
-            maps_cell = f'<a href="{html_mod.escape(maps, quote=True)}">Karte</a>' if maps else ""
+            maps_cell = f'<a href="{html_mod.escape(maps, quote=True)}">Map</a>' if maps else ""
 
             if l.get("rating") is None:
                 rating_cell = '<span class="muted">—</span>'
             else:
                 src = html_mod.escape(l.get("rating_source") or "")
-                rating_cell = (f'<span title="Quelle: {src}"><b>★ '
+                rating_cell = (f'<span title="Source: {src}"><b>★ '
                                f'{html_mod.escape(format_rating(l.get("rating"), l.get("rating_count")))}'
                                f'</b></span>')
 
@@ -527,25 +527,25 @@ def leads_report(leads, query, location, c):
     rated = len([l for l in leads if l.get("rating") is not None])
     body = f"""
 <div class="wrap">
-  <p class="eyebrow">Lead-Report</p>
-  <h1>{html_mod.escape(query or 'Ergebnisse')}</h1>
-  <p class="sub">{html_mod.escape(location or '')} · {len(leads)} Unternehmen ·
-     <span class="pill">{len([l for l in leads if l.get('email','-') != '-'])} mit E-Mail</span>
-     <span class="pill">{rated} mit Bewertung</span></p>
+  <p class="eyebrow">Lead report</p>
+  <h1>{html_mod.escape(query or 'Results')}</h1>
+  <p class="sub">{html_mod.escape(location or '')} · {len(leads)} businesses ·
+     <span class="pill">{len([l for l in leads if l.get('email','-') != '-'])} with email</span>
+     <span class="pill">{rated} with rating</span></p>
   <div class="card" style="padding:0;overflow:hidden">
     <table>
-      <thead><tr><th style="width:38px">#</th><th>Firma / Adresse</th><th>Bewertung</th>
-                 <th>Telefon</th><th>E-Mail</th><th>Webseite</th>
-                 <th style="width:64px">Standort</th></tr></thead>
+      <thead><tr><th style="width:38px">#</th><th>Business / address</th><th>Rating</th>
+                 <th>Phone</th><th>Email</th><th>Website</th>
+                 <th style="width:64px">Location</th></tr></thead>
       <tbody>{rows}</tbody>
     </table>
   </div>
   <p class="sub" style="margin-top:18px;font-size:12px">
-    Bewertungen stammen direkt aus der jeweiligen Quellseite (schema.org bzw. das
-    Markup des Verzeichnisses). Wo nichts hinterlegt ist, steht „—" — es wird
-    kein Wert geschätzt.</p>
+    Ratings come directly from each source page (schema.org or the
+    directory's markup). Where none is available, "—" is shown — no value
+    is estimated.</p>
 </div>"""
-    return _doc("Lead-Report", c, body)
+    return _doc("Lead report", c, body)
 
 
 def maps_search_url(lead):

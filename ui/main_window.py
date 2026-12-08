@@ -34,7 +34,6 @@ from core.media_scraper import pruefe_kandidat
 from . import aufnahmeschutz, icons, taktwache, webpages
 from .browser import BrowserPanel, shared_profile
 from .browser_data_page import BrowserDataPage
-from .diagnose_page import DiagnosePage
 from .search_history import SearchHistoryList
 from .extensions_dialog import ExtensionsDialog
 from .info_page import InfoPage
@@ -63,33 +62,28 @@ from .widgets import (
 )
 
 PAGES = [
-    ("media", "Medien", "image", "Bilder, GIFs und Videos von einer Webseite einsammeln"),
-    ("leads", "Leads", "briefcase", "Firmen mit Telefon, E-Mail und Adresse recherchieren"),
-    ("browser", "Browser", "globe", "Eingebauter Browser — alles bleibt in der App"),
-    ("mcp", "MCP", "plug", "Claude Code und andere MCP-Clients an diese App anbinden"),
+    ("media", "Media", "image", "Collect images, GIFs and videos from a website"),
+    ("leads", "Leads", "briefcase", "Research companies with phone, email and address"),
+    ("browser", "Browser", "globe", "Built-in browser — everything stays in the app"),
+    ("mcp", "MCP", "plug", "Connect Claude Code and other MCP clients to this app"),
 ]
 
 # Stehen unten in der Seitenleiste, sind aber genauso Seiten: als modale
 # Dialoge blockierten sie die ganze App, obwohl man dort gerade nachsehen will,
 # was eine Einstellung eigentlich bewirkt.
 UNTEN_PAGES = [
-    ("info", "Information", "info",
-     "Projekt, unterstützte Seiten und Aktualisierungen"),
-    ("settings", "Einstellungen", "sliders",
-     "Gelten für alle Scans und werden in config.json gespeichert"),
+    ("info", "About", "info",
+     "Project, supported sites and updates"),
+    ("settings", "Settings", "sliders",
+     "Apply to all scans and are saved in config.json"),
 ]
 
 # Eine echte Seite, aber ohne eigenen Knopf in der Leiste: Verlauf und
 # Downloads gehören zum Browser und werden aus dessen Menü geöffnet
 # (Strg+H, Strg+J). Unten war der Platz für „Information" nötiger.
 VERSTECKTE_PAGES = [
-    ("browserdata", "Browser · Verlauf", "clock",
-     "Einstellungen, Verlauf und Downloads des eingebauten Browsers"),
-    # Kein eigener Knopf: man sucht die Diagnose erst, wenn etwas klemmt, und
-    # dann führt der Weg über „Information". Ein Dauerplatz in der Leiste
-    # stünde in keinem Verhältnis dazu, wie selten sie gebraucht wird.
-    ("diagnose", "Diagnose", "activity",
-     "Blockaden der Oberfläche, liegengebliebene Prozesse, Zwischenspeicher"),
+    ("browserdata", "Browser · History", "clock",
+     "Settings, history and downloads of the built-in browser"),
 ]
 
 ALLE_PAGES = PAGES + UNTEN_PAGES + VERSTECKTE_PAGES
@@ -180,8 +174,8 @@ class MainWindow(RahmenlosMixin, QMainWindow):
 
         self.browser.go_home()
         self.switch_page("media")
-        self.log("Bereit. Der eingebaute Browser rendert Karten, Vorschauen und Websites direkt hier.", "accent")
-        self.log(f"Laufprotokoll dieses Starts: {protokoll.pfad()}", "info")
+        self.log("Ready. The built-in browser renders maps, previews and websites right here.", "accent")
+        self.log(f"Run log for this session: {protokoll.pfad()}", "info")
 
         # Nach dem ersten Bildaufbau, nicht davor: das Einlesen kostet bei
         # gefülltem Speicher gut hundert Millisekunden, und die will niemand
@@ -265,12 +259,11 @@ class MainWindow(RahmenlosMixin, QMainWindow):
                                                  shared_profile())
         self.browser_data_page.applied.connect(self._on_browser_settings_applied)
         self.browser_data_page.data_cleared.connect(
-            lambda was: self.toast(f"Gelöscht: {was}", "success"))
+            lambda was: self.toast(f"Deleted: {was}", "success"))
         self.browser_data_page.open_url.connect(
             lambda url: self.open_in_browser(url, new_tab=True))
 
         self.info_page = InfoPage(self)
-        self.diagnose_page = DiagnosePage(self)
 
         self.settings_page = SettingsPage(self)
         self.settings_page.settings_saved.connect(self._on_settings_saved)
@@ -283,7 +276,6 @@ class MainWindow(RahmenlosMixin, QMainWindow):
         self.stack.addWidget(self.info_page)
         self.stack.addWidget(self.settings_page)
         self.stack.addWidget(self.browser_data_page)
-        self.stack.addWidget(self.diagnose_page)
         rl.addWidget(self.stack, 1)
 
         # Dünner Ladebalken unter dem Inhalt — nur sichtbar bei Arbeit.
@@ -319,7 +311,7 @@ class MainWindow(RahmenlosMixin, QMainWindow):
         self.brand_text = QWidget()
         brand_text = vbox(self.brand_text, spacing=0)
         brand_text.addWidget(Label("Reuse", role="brandName"))
-        brand_text.addWidget(Label("Medien · Leads · Web", role="brandTag"))
+        brand_text.addWidget(Label("Media · Leads · Web", role="brandTag"))
         brand.addWidget(self.brand_text)
         brand.addStretch(1)
         lay.addLayout(brand)
@@ -329,11 +321,11 @@ class MainWindow(RahmenlosMixin, QMainWindow):
         # Der Einklapp-Knopf sitzt in der Abschnittszeile — im Markenbereich
         # würde er der Zeile „Medien · Leads · Web" die Breite wegnehmen.
         section_row = hbox(spacing=SP_2)
-        section = section_label("Arbeitsbereich")
+        section = section_label("Workspace")
         self._sidebar_labels.append(section)
         section_row.addWidget(section)
         section_row.addStretch(1)
-        self.btn_collapse = IconButton("chevrons-left", "Seitenleiste einklappen  (Strg+B)",
+        self.btn_collapse = IconButton("chevrons-left", "Collapse sidebar  (Ctrl+B)",
                                        size=15, on_click=self.toggle_sidebar)
         self.btn_collapse.setObjectName("sidebarToggle")
         section_row.addWidget(self.btn_collapse)
@@ -371,17 +363,17 @@ class MainWindow(RahmenlosMixin, QMainWindow):
         # Proxys und Erweiterungen fehlen hier bewusst: die sitzen im Browser.
         # Diese beiden führen zu echten Seiten und sind deshalb — wie die
         # Navigation oben — anwählbar und zeigen an, wo man gerade ist.
-        self.btn_info = Button("Information", "info", variant="ghost",
-                               tooltip="Projekt, unterstützte Seiten, Aktualisierungen",
+        self.btn_info = Button("About", "info", variant="ghost",
+                               tooltip="Project, supported sites, updates",
                                on_click=lambda: self.switch_page("info"))
         self.btn_info.setCheckable(True)
         self.nav_buttons["info"] = self.btn_info
 
-        self.btn_theme = Button("Helles Design", "sun", variant="ghost",
-                                tooltip="Farbschema wechseln", on_click=self._toggle_theme)
+        self.btn_theme = Button("Light theme", "sun", variant="ghost",
+                                tooltip="Switch color scheme", on_click=self._toggle_theme)
 
-        self.btn_settings = Button("Einstellungen", "sliders", variant="ghost",
-                                   tooltip="Einstellungen  (Strg+,)",
+        self.btn_settings = Button("Settings", "sliders", variant="ghost",
+                                   tooltip="Settings  (Ctrl+,)",
                                    on_click=lambda: self.switch_page("settings"))
         self.btn_settings.setCheckable(True)
         self.nav_buttons["settings"] = self.btn_settings
@@ -398,7 +390,7 @@ class MainWindow(RahmenlosMixin, QMainWindow):
         leiste = Griffleiste("appHeader", parent=self)
         head = hbox(leiste, spacing=SP_3)
         titles = vbox(spacing=1)
-        self.lbl_page_title = Label("Medien", role="pageTitle")
+        self.lbl_page_title = Label("Media", role="pageTitle")
         self.lbl_page_sub = Label("", role="pageSubtitle")
         titles.addWidget(self.lbl_page_title)
         titles.addWidget(self.lbl_page_sub)
@@ -415,10 +407,10 @@ class MainWindow(RahmenlosMixin, QMainWindow):
 
         # Die Fensterknöpfe oben rechts, wo sie ohne Rahmen hingehören.
         knoepfe = hbox(spacing=SP_1)
-        knoepfe.addWidget(IconButton("minus", "Minimieren", on_click=self.showMinimized))
-        self.btn_max = IconButton("maximize", "Vollbild", on_click=self.toggle_maximized)
+        knoepfe.addWidget(IconButton("minus", "Minimize", on_click=self.showMinimized))
+        self.btn_max = IconButton("maximize", "Maximize", on_click=self.toggle_maximized)
         knoepfe.addWidget(self.btn_max)
-        knoepfe.addWidget(IconButton("x", "Schliessen  (Alt+F4)", on_click=self.close))
+        knoepfe.addWidget(IconButton("x", "Close  (Alt+F4)", on_click=self.close))
         head.addLayout(knoepfe)
         head.setAlignment(knoepfe, Qt.AlignTop)
         return leiste
@@ -449,8 +441,8 @@ class MainWindow(RahmenlosMixin, QMainWindow):
 
         self.btn_collapse.set_icon_name("chevrons-right" if collapsed else "chevrons-left")
         self.btn_collapse.setToolTip(
-            "Seitenleiste ausklappen  (Strg+B)" if collapsed
-            else "Seitenleiste einklappen  (Strg+B)")
+            "Expand sidebar  (Ctrl+B)" if collapsed
+            else "Collapse sidebar  (Ctrl+B)")
 
     def refresh_search_history(self):
         """Nach einer abgeschlossenen Suche die Liste in der Seitenleiste neu aufbauen."""
@@ -499,12 +491,12 @@ class MainWindow(RahmenlosMixin, QMainWindow):
         neu = self.sammelkorb.einlegen(eintraege)
         uebersprungen = len(eintraege) - neu
         if neu:
-            text = f"{neu} in den Sammelkorb"
+            text = f"{neu} added to the basket"
             if uebersprungen:
-                text += f" ({uebersprungen} waren schon drin)"
+                text += f" ({uebersprungen} already in it)"
             self.toast(text, "success")
         else:
-            self.toast("Alles davon liegt schon im Korb.", "info")
+            self.toast("All of it is already in the basket.", "info")
         self._korb_stand_nachziehen()
 
     def _korb_stand_nachziehen(self):
@@ -565,10 +557,10 @@ class MainWindow(RahmenlosMixin, QMainWindow):
         # dann führt der Knopf gleich dorthin, statt den Weg zu beschreiben.
         aktion = None
         if not nimmt:
-            aktion = ("Blacklist öffnen", self._blacklist_oeffnen)
-        hinweis(self, "Scanner-Prüfung",
-                "Diese Adresse käme in die Liste." if nimmt
-                else "Diese Adresse käme nicht in die Liste.",
+            aktion = ("Open blocklist", self._blacklist_oeffnen)
+        hinweis(self, "Scanner check",
+                "This address would make it into the list." if nimmt
+                else "This address would not make it into the list.",
                 detail=kurz + "\n\n" + "\n".join(zeilen),
                 aktion=aktion)
 
@@ -578,7 +570,7 @@ class MainWindow(RahmenlosMixin, QMainWindow):
         reiter = getattr(self.settings_page, "tabs", None)
         if reiter is not None:
             for i in range(reiter.count()):
-                if reiter.tabText(i) == "Blacklist":
+                if reiter.tabText(i) == "Blocklist":
                     reiter.setCurrentIndex(i)
                     break
 
@@ -600,8 +592,6 @@ class MainWindow(RahmenlosMixin, QMainWindow):
             self.settings_page.reload()
         elif key == "browserdata":
             self.browser_data_page.reload()
-        elif key == "diagnose":
-            self.diagnose_page.reload()
 
         meta = next(p for p in ALLE_PAGES if p[0] == key)
         self.lbl_page_title.setText(meta[1])
@@ -669,7 +659,7 @@ class MainWindow(RahmenlosMixin, QMainWindow):
         self._browser_frame.style().polish(self._browser_frame)
 
     def _on_browser_title(self, title):
-        self.lbl_tab_count.setText(f"{self.browser.tab_count()} Tab(s) offen")
+        self.lbl_tab_count.setText(f"{self.browser.tab_count()} tab(s) open")
         if self.current_page == "browser" and title:
             self.lbl_page_sub.setText(title[:70])
 
@@ -695,7 +685,7 @@ class MainWindow(RahmenlosMixin, QMainWindow):
         """
         if self.bandbreite_task.is_running():
             return False
-        self.log("Bandbreite wird gemessen …", "info")
+        self.log("Measuring bandwidth …", "info")
         self.bandbreite_task.start()
         return True
 
@@ -711,19 +701,19 @@ class MainWindow(RahmenlosMixin, QMainWindow):
         alter = time.time() - float(self.settings.get("bandbreite_zeit", 0) or 0)
         if self.settings.get("bandbreite") and alter < tempo.MESS_ALTER:
             return
-        self.log("Bandbreite wird gemessen (einmalig, im Hintergrund) …", "info")
+        self.log("Measuring bandwidth (once, in the background) …", "info")
         self.bandbreite_task.start()
 
     def _on_bandbreite(self, bytes_pro_sekunde):
         if not bytes_pro_sekunde:
-            self.log("Bandbreite liess sich nicht messen — die Tempostufen "
-                     "greifen auf feste Werte zurück", "warning")
+            self.log("Bandwidth could not be measured — the speed levels "
+                     "fall back to fixed values", "warning")
             return
         self.settings["bandbreite"] = float(bytes_pro_sekunde)
         self.settings["bandbreite_zeit"] = time.time()
         save_settings(self.settings)
-        self.log(f"Bandbreite gemessen: {tempo.lesbar_beide(bytes_pro_sekunde)} — "
-                 "danach richten sich die Tempostufen beim Herunterladen", "success")
+        self.log(f"Bandwidth measured: {tempo.lesbar_beide(bytes_pro_sekunde)} — "
+                 "download speed levels are based on this", "success")
 
     def log(self, message, level="info"):
         entry = (time.strftime("%H:%M:%S"), message, level)
@@ -779,7 +769,7 @@ class MainWindow(RahmenlosMixin, QMainWindow):
         self.browser.open_url(url, new_tab=new_tab)
         self.switch_page("browser")
 
-    def render_html(self, html, title="Vorschau", base_url=None, new_tab=True):
+    def render_html(self, html, title="Preview", base_url=None, new_tab=True):
         self.browser.open_html(html, title, base_url=base_url, new_tab=new_tab)
         self.switch_page("browser")
 
@@ -861,7 +851,7 @@ class MainWindow(RahmenlosMixin, QMainWindow):
 
         self.brand_icon.setPixmap(icons.pixmap("layers", self.colors["accent"], 26, 1.7))
         self._set_sidebar_text(self.btn_theme,
-                               "Helles Design" if name == "dark" else "Dunkles Design")
+                               "Light theme" if name == "dark" else "Dark theme")
         self.btn_theme.set_icon_name("sun" if name == "dark" else "moon")
 
         for key, btn in self.nav_buttons.items():
@@ -952,9 +942,9 @@ class MainWindow(RahmenlosMixin, QMainWindow):
     def _on_extensions_applied(self, settings):
         self.settings = settings
         active, blocked = self._apply_extension_settings()
-        parts = [f"{active} Userscript(s) aktiv"]
+        parts = [f"{active} userscript(s) active"]
         if blocked:
-            parts.append("Blocker an")
+            parts.append("Blocker on")
         self.toast(" · ".join(parts), "success")
 
     def _on_extension_state(self, payload):
@@ -1002,7 +992,7 @@ class MainWindow(RahmenlosMixin, QMainWindow):
     def _on_browser_settings_applied(self, payload):
         self.settings = payload
         self._apply_browser_settings()
-        self.toast("Browser-Einstellungen gespeichert", "success")
+        self.toast("Browser settings saved", "success")
 
     def _apply_browser_settings(self):
         s = self.settings
@@ -1049,7 +1039,7 @@ class MainWindow(RahmenlosMixin, QMainWindow):
         # entfernen gab — das Speichern der Einstellungen soll nicht darauf
         # warten, dass zehntausende Adressen geprüft sind.
         self.media_page.purge_cache(nur_bei_aenderung=True)
-        self.toast("Einstellungen gespeichert", "success")
+        self.toast("Settings saved", "success")
 
     # ==================================================================
     # Tastenkürzel & Lebenszyklus
@@ -1122,7 +1112,7 @@ class MainWindow(RahmenlosMixin, QMainWindow):
 
     def _maximiert_geaendert(self, maximiert):
         self.btn_max.set_icon_name("restore" if maximiert else "maximize")
-        self.btn_max.setToolTip("Verkleinern" if maximiert else "Vollbild")
+        self.btn_max.setToolTip("Restore" if maximiert else "Maximize")
         # Die Tab-Leiste des Browsers trägt dieselben Knöpfe — sie muss mitgehen.
         if hasattr(self, "browser"):
             self.browser.tabs.set_maximiert(maximiert)
@@ -1157,26 +1147,26 @@ class MainWindow(RahmenlosMixin, QMainWindow):
         threading.Thread(target=arbeit, name="render-reste", daemon=True).start()
 
     def _on_reste_aufgeraeumt(self, anzahl, ordner):
-        self.log(f"Aufgeräumt: {anzahl} übrig gebliebene Renderbrowser aus früheren "
-                 f"Läufen beendet ({ordner} Profilordner entfernt)", "info")
+        self.log(f"Cleaned up: closed {anzahl} leftover render browsers from earlier "
+                 f"runs ({ordner} profile folders removed)", "info")
 
     def _load_media_cache(self):
         """Die Zwischenspeicher nachladen, sobald das Fenster steht."""
         self.media_cache.laden()
         zahlen = self.media_cache.kennzahlen()
         if zahlen["seiten"] or zahlen["masse"]:
-            self.log(f"Zwischenspeicher bereit: {zahlen['seiten']} Seiten, "
-                     f"{zahlen['masse']} gemerkte Auflösungen", "info")
+            self.log(f"Cache ready: {zahlen['seiten']} pages, "
+                     f"{zahlen['masse']} saved resolutions", "info")
 
         self.lead_cache.laden()
         firmen = self.lead_cache.kennzahlen()["firmen"]
         if firmen:
-            self.log(f"Lead-Speicher bereit: {firmen} gemerkte Firmen", "info")
+            self.log(f"Lead cache ready: {firmen} saved companies", "info")
 
         self.dubletten.laden()
         dateien = self.dubletten.kennzahlen()["dateien"]
         if dateien:
-            self.log(f"Prüfsummen bereit: {dateien} bereits geladene Dateien", "info")
+            self.log(f"Checksums ready: {dateien} files already downloaded", "info")
 
     def resizeEvent(self, event):
         super().resizeEvent(event)

@@ -38,13 +38,13 @@ from .widgets import (Badge, Button, Card, EmptyState, IconButton, Label,
                       Switch, apply_palette_recursive, divider, frage_ja_nein,
                       hbox, hinweis, vbox)
 
-SUBTITLE = ("Userscripts im Greasemonkey-Format — Chromiums eigenes "
-            "Erweiterungs-System und damit <code>.crx</code>-Dateien aus dem "
-            "Web Store bringt QtWebEngine nicht mit.")
+SUBTITLE = ("Userscripts in Greasemonkey format — QtWebEngine does not "
+            "include Chromium's own extension system, so <code>.crx</code> files "
+            "from the Web Store are not supported.")
 
-BLOCKER_TITLE = "Werbe- & Trackerblocker"
-BLOCKER_DESC = ("Blockiert Werbung und Tracker schon beim Laden — die Anfrage "
-                "geht gar nicht erst raus.")
+BLOCKER_TITLE = "Ad & tracker blocker"
+BLOCKER_DESC = ("Blocks ads and trackers while the page loads — the request "
+                "is never sent.")
 
 
 class ExtensionCard(QFrame):
@@ -89,21 +89,21 @@ class ExtensionCard(QFrame):
         root.addWidget(divider())
 
         fuss = hbox(spacing=SP_2)
-        self.switch = Switch(enabled, tooltip="Ein- und ausschalten")
+        self.switch = Switch(enabled, tooltip="Turn on or off")
         self.switch.toggled.connect(self._on_switch)
         fuss.addWidget(self.switch)
         self.lbl_state = Label("", role="hint")
         fuss.addWidget(self.lbl_state)
         fuss.addStretch(1)
 
-        self.btn_more = IconButton("more", "Details und Optionen", size=15)
+        self.btn_more = IconButton("more", "Details and options", size=15)
         self.btn_more.clicked.connect(
             lambda: self.more_clicked.emit(self.btn_more))
         fuss.addWidget(self.btn_more)
 
         self.btn_remove = None
         if removable:
-            self.btn_remove = IconButton("trash", "Erweiterung entfernen", size=15)
+            self.btn_remove = IconButton("trash", "Remove extension", size=15)
             self.btn_remove.setObjectName("dangerIcon")
             self.btn_remove.clicked.connect(self.remove_clicked.emit)
             fuss.addWidget(self.btn_remove)
@@ -116,7 +116,7 @@ class ExtensionCard(QFrame):
         self.toggled.emit(on)
 
     def _sync_state(self):
-        self.lbl_state.setText("Ein" if self.switch.isChecked() else "Aus")
+        self.lbl_state.setText("On" if self.switch.isChecked() else "Off")
 
     def apply_palette(self, c):
         if self._tone == "error":
@@ -158,17 +158,17 @@ class ScriptDetailsDialog(QDialog):
 
         zeilen = [
             ("Version", script.version or "—"),
-            ("Autor", script.author or "—"),
-            ("Gilt für", scope_text(script)),
-            ("Ausnahmen", ", ".join(script.exclude) or "keine"),
-            ("Zeitpunkt", script.run_at),
-            ("Symbol", script.icon or f"{script.icon_name} (geraten)"),
-            ("Datei", script.filename),
-            ("Grösse", groesse),
-            ("Ordner", str(script.path.parent)),
+            ("Author", script.author or "—"),
+            ("Applies to", scope_text(script)),
+            ("Exclusions", ", ".join(script.exclude) or "none"),
+            ("Runs at", script.run_at),
+            ("Icon", script.icon or f"{script.icon_name} (guessed)"),
+            ("File", script.filename),
+            ("Size", groesse),
+            ("Folder", str(script.path.parent)),
         ]
         if script.error:
-            zeilen.append(("Fehler", script.error))
+            zeilen.append(("Error", script.error))
 
         fakten = Card(padding=SP_4, spacing=SP_2)
         for beschriftung, wert in zeilen:
@@ -180,7 +180,7 @@ class ScriptDetailsDialog(QDialog):
             fakten.add_layout(zeile)
         root.addWidget(fakten)
 
-        root.addWidget(Label("QUELLTEXT", role="sectionLabel"))
+        root.addWidget(Label("SOURCE CODE", role="sectionLabel"))
         quelle = QPlainTextEdit(script.source)
         quelle.setReadOnly(True)
         quelle.setLineWrapMode(QPlainTextEdit.NoWrap)
@@ -191,7 +191,7 @@ class ScriptDetailsDialog(QDialog):
 
         knoepfe = hbox(spacing=SP_2)
         knoepfe.addStretch(1)
-        knoepfe.addWidget(Button("Schliessen", "x", variant="primary",
+        knoepfe.addWidget(Button("Close", "x", variant="primary",
                                  on_click=self.accept))
         root.addLayout(knoepfe)
 
@@ -203,7 +203,7 @@ class BlockerSettingsDialog(QDialog):
 
     def __init__(self, werte, colors, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Blocker-Regeln")
+        self.setWindowTitle("Blocker rules")
         self.setModal(True)
         self.resize(620, 620)
         self.werte = dict(werte)
@@ -212,15 +212,15 @@ class BlockerSettingsDialog(QDialog):
 
         kopf = vbox(spacing=2)
         kopf.addWidget(Label(BLOCKER_TITLE, role="pageTitle"))
-        kopf.addWidget(Label("Was blockiert wird und wo der Blocker pausiert.",
+        kopf.addWidget(Label("What gets blocked and where the blocker is paused.",
                              role="pageSubtitle"))
         root.addLayout(kopf)
 
-        listen = Card("Listen", padding=SP_4, spacing=SP_3)
-        self.badge_rules = Badge("0 Regeln", "neutral")
+        listen = Card("Lists", padding=SP_4, spacing=SP_3)
+        self.badge_rules = Badge("0 rules", "neutral")
         self.badge_rules.setToolTip(
-            "Domains der eingeschalteten Listen plus deine eigenen Regeln. "
-            "Jede Regel deckt auch die Unterdomains ab.")
+            "Domains from the enabled lists plus your own rules. "
+            "Each rule also covers its subdomains.")
         listen.add_action(self.badge_rules)
 
         aktiv = set(self.werte.get("blocker_categories") or DEFAULT_ACTIVE)
@@ -241,51 +241,50 @@ class BlockerSettingsDialog(QDialog):
             listen.add(zeile)
         root.addWidget(listen)
 
-        verhalten = Card("Verhalten", padding=SP_4, spacing=SP_3)
+        verhalten = Card("Behavior", padding=SP_4, spacing=SP_3)
         self.sw_third_party = self._schalter_zeile(
-            verhalten, "Nur Drittanbieter blockieren",
-            "Empfohlen — verhindert kaputte Seiten.",
+            verhalten, "Block third parties only",
+            "Recommended — prevents broken pages.",
             self.werte.get("blocker_third_party_only", True),
-            "Gesperrt wird nur, was von einer <b>fremden</b> Domain kommt. "
-            "Lädt eine Seite ein Skript von sich selbst nach, bleibt es "
-            "erlaubt — auch wenn sein Name auf einer Liste steht.<br><br>"
-            "Ausschalten sperrt härter, zerlegt aber Seiten, die ihre eigene "
-            "Analyse unter einer Adresse wie <code>metrics.ihre-domain.ch</code> "
-            "ausliefern.")
+            "Only requests to a <b>different</b> domain are blocked. "
+            "If a page loads a script from its own domain, it stays "
+            "allowed — even if its name is on a list.<br><br>"
+            "Turning this off blocks more aggressively, but breaks pages that serve "
+            "their own analytics from an address like <code>metrics.your-domain.com</code>.")
         self.sw_cosmetic = self._schalter_zeile(
-            verhalten, "Leere Werbeflächen ausblenden",
-            "Kosmetischer Filter, räumt die Lücken auf.",
+            verhalten, "Hide empty ad spaces",
+            "Cosmetic filter that tidies up the gaps.",
             self.werte.get("blocker_cosmetic", True),
-            "Betrifft nur das Aussehen: Der Blocker hält die Anfrage ohnehin "
-            "auf, zurück bleibt aber der leere Rahmen im Layout. Dieser "
-            "Filter blendet ihn per CSS zusätzlich aus.<br><br>"
-            "Ausschalten ändert nichts daran, <i>was</i> geblockt wird — nur "
-            "die Löcher bleiben stehen.")
+            "Only affects appearance: the blocker stops the request anyway, "
+            "but the empty frame stays in the layout. This filter "
+            "also hides it with CSS.<br><br>"
+            "Turning it off doesn't change <i>what</i> is blocked — only "
+            "the gaps remain.")
         root.addWidget(verhalten)
 
-        eigene = Card("Eigene Regeln", padding=SP_4, spacing=SP_2)
-        eigene.add(Label("Eine Domain pro Zeile. Unterdomains sind eingeschlossen, "
-                         "<code>#</code> leitet einen Kommentar ein.",
+        eigene = Card("Custom rules", padding=SP_4, spacing=SP_2)
+        eigene.add(Label("One domain per line. Subdomains are included, "
+                         "<code>#</code> starts a comment.",
                          role="hint", wrap=True))
         self.txt_rules = QPlainTextEdit()
-        self.txt_rules.setPlaceholderText("beispiel-werbenetz.de\ntracker.example.com")
+        self.txt_rules.setPlaceholderText("ads.example.net\ntracker.example.com")
         self.txt_rules.setFixedHeight(84)
         self.txt_rules.setPlainText("\n".join(self.werte.get("blocker_rules") or []))
         self.txt_rules.textChanged.connect(self._update_rule_count)
         eigene.add(self.txt_rules)
 
-        eigene.add(Label("Ausnahmen — auf diesen Seiten pausiert der Blocker "
-                         "(Komma-getrennt):", role="hint", wrap=True))
+        eigene.add(Label("Allowed sites — the blocker is paused on these sites "
+                         "(comma-separated):", role="hint", wrap=True))
         self.txt_allow = QLineEdit(", ".join(self.werte.get("blocker_allowlist") or []))
-        self.txt_allow.setPlaceholderText("meine-seite.ch, intranet.local")
+        self.txt_allow.setPlaceholderText("my-site.com, intranet.local")
         eigene.add(self.txt_allow)
         root.addWidget(eigene)
 
         root.addStretch(1)
         knoepfe = hbox(spacing=SP_2)
         knoepfe.addStretch(1)
-        knoepfe.addWidget(Button("Abbrechen", on_click=self.reject))
-        knoepfe.addWidget(Button("Übernehmen", "check", variant="primary",
+        knoepfe.addWidget(Button("Cancel", on_click=self.reject))
+        knoepfe.addWidget(Button("Apply", "check", variant="primary",
                                  on_click=self._uebernehmen))
         root.addLayout(knoepfe)
 
@@ -300,7 +299,7 @@ class BlockerSettingsDialog(QDialog):
         beispiele = html.escape(", ".join(sorted(domains)[:5]))
         return (f"<b>{label}</b> — {len(domains)} Domains<br><br>"
                 f"{BESCHREIBUNGEN.get(key, '')}<br><br>"
-                f"<span style='color:{colors['text_muted']}'>Zum Beispiel: "
+                f"<span style='color:{colors['text_muted']}'>For example: "
                 f"{beispiele} …</span>")
 
     def _schalter_zeile(self, karte, titel, hinweis, an, tipp=""):
@@ -322,7 +321,7 @@ class BlockerSettingsDialog(QDialog):
                      if sw.isChecked())
         eigene = len([l for l in self.txt_rules.toPlainText().splitlines()
                       if l.strip() and not l.strip().startswith("#")])
-        self.badge_rules.setText(f"{gesamt + eigene} Regeln")
+        self.badge_rules.setText(f"{gesamt + eigene} rules")
 
     def _uebernehmen(self):
         self.werte["blocker_categories"] = [k for k, sw in self.category_checks.items()
@@ -342,7 +341,7 @@ class ExtensionsDialog(QDialog):
 
     def __init__(self, settings, colors, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Erweiterungen")
+        self.setWindowTitle("Extensions")
         self.setModal(True)
         self.resize(720, 800)
 
@@ -371,7 +370,7 @@ class ExtensionsDialog(QDialog):
 
         kopf = hbox(spacing=SP_4)
         titel = vbox(spacing=2)
-        titel.addWidget(Label("Erweiterungen", role="pageTitle"))
+        titel.addWidget(Label("Extensions", role="pageTitle"))
         hinweis = Label(SUBTITLE, role="pageSubtitle", wrap=True)
         hinweis.setTextFormat(Qt.RichText)
         titel.addWidget(hinweis)
@@ -379,9 +378,9 @@ class ExtensionsDialog(QDialog):
 
         schalter = hbox(spacing=SP_2)
         self.sw_master = Switch(self.settings.get("extensions_enabled", True),
-                                tooltip="Alle Userscripts auf einmal abschalten")
+                                tooltip="Turn off all userscripts at once")
         schalter.addWidget(self.sw_master)
-        schalter.addWidget(Label("Userscripts aktiv", role="hint"))
+        schalter.addWidget(Label("Userscripts on", role="hint"))
         kopf.addLayout(schalter)
         root.addLayout(kopf)
 
@@ -395,11 +394,11 @@ class ExtensionsDialog(QDialog):
         root.addWidget(scroll, 1)
 
         knoepfe = hbox(spacing=SP_2)
-        knoepfe.addWidget(Button("Ordner öffnen", "folder", on_click=self._open_folder))
-        knoepfe.addWidget(Button("Neu laden", "refresh", on_click=self.reload_scripts))
+        knoepfe.addWidget(Button("Open folder", "folder", on_click=self._open_folder))
+        knoepfe.addWidget(Button("Reload", "refresh", on_click=self.reload_scripts))
         knoepfe.addStretch(1)
-        knoepfe.addWidget(Button("Abbrechen", on_click=self.reject))
-        knoepfe.addWidget(Button("Übernehmen", "check", variant="primary",
+        knoepfe.addWidget(Button("Cancel", on_click=self.reject))
+        knoepfe.addWidget(Button("Apply", "check", variant="primary",
                                  on_click=self._apply))
         root.addLayout(knoepfe)
 
@@ -413,9 +412,9 @@ class ExtensionsDialog(QDialog):
 
         self.card_blocker = ExtensionCard(
             "shield", BLOCKER_TITLE, BLOCKER_DESC,
-            f"{self._rule_count()} Regeln · alle Seiten",
+            f"{self._rule_count()} rules · all pages",
             self.settings.get("blocker_enabled", True),
-            badges=[("Eingebaut", "accent")], removable=False)
+            badges=[("Built-in", "accent")], removable=False)
         self.card_blocker.more_clicked.connect(self._blocker_menu)
         self.card_blocker.toggled.connect(
             lambda _on: self.card_blocker.apply_palette(self._colors))
@@ -426,9 +425,9 @@ class ExtensionsDialog(QDialog):
             self._list.addWidget(self._script_card(script))
 
         if not self.scripts:
-            leer = EmptyState("puzzle", "Keine Userscripts",
-                              "Lege eine .js-Datei im Erweiterungsordner ab und "
-                              "drücke „Neu laden“.")
+            leer = EmptyState("puzzle", "No userscripts",
+                              "Put a .js file in the extensions folder and "
+                              "click “Reload”.")
             self._list.addWidget(leer)
 
         self._list.addStretch(1)
@@ -439,13 +438,13 @@ class ExtensionsDialog(QDialog):
         if script.version:
             abzeichen.append((f"v{script.version}", "neutral"))
         if script.error:
-            abzeichen.append(("Fehler", "warning"))
+            abzeichen.append(("Error", "warning"))
 
         meta = f"{scope_text(script)} · {script.run_at} · {script.filename}"
         if script.error:
-            beschreibung = f"Fehler: {script.error}"
+            beschreibung = f"Error: {script.error}"
         else:
-            beschreibung = script.description or "Keine Beschreibung hinterlegt."
+            beschreibung = script.description or "No description provided."
 
         karte = ExtensionCard(icons.resolve(script.icon_name), script.name,
                               beschreibung, meta, script.enabled,
@@ -489,39 +488,39 @@ class ExtensionsDialog(QDialog):
         menu = QMenu(self)
         menu.addAction(icons.icon("info", self._colors["text"]), "Details …",
                        lambda: self._show_details(script))
-        menu.addAction(icons.icon("folder", self._colors["text"]), "Im Ordner zeigen",
+        menu.addAction(icons.icon("folder", self._colors["text"]), "Show in folder",
                        lambda: self._reveal(script.path))
         menu.addSeparator()
         if script.filename in self._pinned:
             menu.addAction(icons.icon("pin", self._colors["text"]),
-                           "Von der Leiste lösen",
+                           "Unpin from toolbar",
                            lambda: self._set_pinned(script.filename, False))
         else:
             menu.addAction(icons.icon("pin", self._colors["text"]),
-                           "An die Leiste anheften",
+                           "Pin to toolbar",
                            lambda: self._set_pinned(script.filename, True))
         menu.addSeparator()
-        menu.addAction(icons.icon("trash", self._colors["danger"]), "Entfernen …",
+        menu.addAction(icons.icon("trash", self._colors["danger"]), "Remove …",
                        lambda: self._remove_script(script))
         menu.exec(anker.mapToGlobal(anker.rect().bottomLeft()))
 
     def _blocker_menu(self, anker):
         menu = QMenu(self)
-        menu.addAction(icons.icon("sliders", self._colors["text"]), "Regeln …",
+        menu.addAction(icons.icon("sliders", self._colors["text"]), "Rules …",
                        self._edit_blocker)
-        menu.addAction(icons.icon("info", self._colors["text"]), "Warum eingebaut?",
+        menu.addAction(icons.icon("info", self._colors["text"]), "Why built-in?",
                        self._explain_blocker)
         menu.exec(anker.mapToGlobal(anker.rect().bottomLeft()))
 
     def _explain_blocker(self):
         hinweis(
-            self, "Eingebaute Erweiterung",
-            "Der Blocker ist kein Userscript.",
-            detail="Er hängt am Request-Interceptor und stoppt Anfragen, bevor "
-                   "sie rausgehen. Ein Userscript läuft erst in der fertigen "
-                   "Seite und sieht den Netzwerkverkehr gar nicht — es könnte "
-                   "nur noch leere Flächen ausblenden. Deshalb steckt er fest "
-                   "in der App und lässt sich nicht entfernen, nur abschalten.")
+            self, "Built-in extension",
+            "The blocker is not a userscript.",
+            detail="It hooks into the request interceptor and stops requests before "
+                   "they are sent. A userscript only runs once the page has loaded "
+                   "and can't see network traffic at all — it could only "
+                   "hide empty spaces. That's why it is built into the app "
+                   "and can't be removed, only turned off.")
 
     def _edit_blocker(self):
         dlg = BlockerSettingsDialog(self._blocker, self._colors, self)
@@ -540,18 +539,18 @@ class ExtensionsDialog(QDialog):
 
     def _remove_script(self, script):
         if not frage_ja_nein(
-                self, "Erweiterung entfernen",
-                f"„{script.name}“ wirklich entfernen?",
-                f"Die Datei {script.filename} wird gelöscht — rückgängig "
-                "machen lässt sich das nicht.",
-                ja_text="Entfernen", nein_text="Behalten", standard_ja=False):
+                self, "Remove extension",
+                f"Remove “{script.name}”?",
+                f"The file {script.filename} will be deleted — this "
+                "can't be undone.",
+                ja_text="Remove", nein_text="Keep", standard_ja=False):
             return
         try:
             script.path.unlink()
         except OSError as fehler:
-            frage_ja_nein(self, "Entfernen fehlgeschlagen",
-                          f"{script.filename} liess sich nicht löschen.",
-                          str(fehler), ja_text="Schliessen", nein_text="Schliessen")
+            frage_ja_nein(self, "Couldn't remove",
+                          f"{script.filename} couldn't be deleted.",
+                          str(fehler), ja_text="Close", nein_text="Close")
             return
         self._disabled.discard(script.filename)
         self._pinned.discard(script.filename)

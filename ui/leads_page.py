@@ -48,6 +48,44 @@ from .proxy_window import ProxyStatusBar
 from .search_history import zeitform
 
 COUNTRY_ORDER = ["CH", "DE", "AT", "GLOBAL"]
+# Anzeigenamen der Laender. `COUNTRY_PRESETS[...]["label"]` bleibt deutsch,
+# weil es als Suchwert in die Abfragen der Verzeichnisse eingeht.
+COUNTRY_DISPLAY = {"CH": "Switzerland", "DE": "Germany", "AT": "Austria",
+                   "GLOBAL": "International"}
+
+# Anzeigenamen der Branchen-Vorgaben. Gesucht wird weiter mit dem deutschen
+# Begriff aus COUNTRY_PRESETS — die Verzeichnisse (local.ch, gelbeseiten.de,
+# herold.at) kennen nur ihn. Was jemand selbst eintippt, geht unverändert raus.
+QUERY_DISPLAY = {
+    "Baugewerbe / Handwerk": "Construction & trades",
+    "Döner & Kebab Imbiss": "Kebab & takeaway",
+    "Gastronomie & Restaurant": "Restaurants & hospitality",
+    "Elektriker & Installation": "Electricians & installation",
+    "Zahnarzt & Arztpraxis": "Dentists & medical practices",
+    "Immobilien & Treuhand": "Real estate & fiduciary",
+    "IT & Softwareentwicklung": "IT & software development",
+    "Autowerkstatt & Garage": "Car repair & garages",
+    "Elektriker & Elektronik": "Electricians & electronics",
+    "Zahnarzt & Facharzt": "Dentists & specialists",
+    "Immobilienmakler": "Real estate agents",
+    "IT Services & Cloud": "IT services & cloud",
+    "Autowerkstatt & Kfz": "Car repair & vehicles",
+    "Baugewerbe / Bauunternehmung": "Construction companies",
+    "Döner & Imbiss Stand": "Kebab & snack stands",
+    "Gastronomie & Wirtshaus": "Restaurants & inns",
+    "Elektrotechnik": "Electrical engineering",
+    "Zahnarzt": "Dentists",
+    "Immobilien": "Real estate",
+    "IT Consulting": "IT consulting",
+    "Autowerkstatt": "Car repair",
+}
+QUERY_TERM = {englisch: deutsch for deutsch, englisch in QUERY_DISPLAY.items()}
+
+
+def suchbegriff(angezeigt):
+    """Was an die Verzeichnisse geht: die deutsche Vorgabe hinter einer Anzeige."""
+    text = (angezeigt or "").strip()
+    return QUERY_TERM.get(text, text)
 
 # Bewusst schlank. „Branche" und „Ort" sind für jede Zeile identisch (= die
 # Suchparameter) und stehen als Badge über der Tabelle; die oft sehr lange
@@ -55,33 +93,33 @@ COUNTRY_ORDER = ["CH", "DE", "AT", "GLOBAL"]
 # Scrollen ins Bild — der Firmenname bleibt immer sichtbar.
 #
 # Der Score steht vorn, weil man danach sortiert.
-COLUMNS = ["Score", "Unternehmen", "Bewertung", "Telefon", "E-Mail",
-           "Technik", "Social", "Adresse"]
+COLUMNS = ["Score", "Company", "Rating", "Phone", "Email",
+           "Tech", "Social", "Address"]
 (COL_SCORE, COL_NAME, COL_RATING, COL_PHONE, COL_EMAIL,
  COL_TECH, COL_SOCIAL, COL_ADDRESS) = range(8)
 
 EXPORT_FIELDS = [
     ("score", "Score"),
-    ("name", "Firma / Unternehmen"),
-    ("category", "Branche"),
-    ("phone", "Telefonnummer"),
-    ("email", "E-Mail Adresse"),
-    ("email2", "Weitere E-Mail"),
-    ("contact_person", "Ansprechpartner"),
-    ("contact_role", "Funktion"),
-    ("address", "Adresse / Strasse"),
-    ("website", "Webseite"),
-    ("location", "Ort / Region"),
-    ("rating", "Bewertung"),
-    ("rating_count", "Anzahl Bewertungen"),
-    ("rating_source", "Bewertungsquelle"),
+    ("name", "Company"),
+    ("category", "Industry"),
+    ("phone", "Phone number"),
+    ("email", "Email address"),
+    ("email2", "Additional email"),
+    ("contact_person", "Contact person"),
+    ("contact_role", "Role"),
+    ("address", "Address / street"),
+    ("website", "Website"),
+    ("location", "City / region"),
+    ("rating", "Rating"),
+    ("rating_count", "Number of ratings"),
+    ("rating_source", "Rating source"),
     ("social", "Social Media"),
-    ("web_cms", "Website-System"),
+    ("web_cms", "Website system"),
     ("web_https", "HTTPS"),
-    ("web_mobil", "Mobiltauglich"),
-    ("web_jahr", "Copyright-Jahr"),
-    ("source", "Quelle"),
-    ("maps_url", "Google Maps Link"),
+    ("web_mobil", "Mobile-friendly"),
+    ("web_jahr", "Copyright year"),
+    ("source", "Source"),
+    ("maps_url", "Google Maps link"),
 ]
 
 
@@ -91,10 +129,10 @@ EXPORT_FIELDS = [
 # dass Werbeanrufe und -mails eigenen Regeln unterliegen (CH: Art. 3 lit. u
 # UWG, DE: § 7 UWG).
 QUELLENHINWEIS = (
-    "Quellen: öffentliche Branchenverzeichnisse und Firmen-Webseiten. "
-    "Teilweise © OpenStreetMap-Mitwirkende (ODbL, openstreetmap.org/copyright). "
-    "Für die Verwendung der Daten — insbesondere für Werbeanrufe und "
-    "Werbe-E-Mails — ist der Nutzer verantwortlich."
+    "Sources: public business directories and company websites. "
+    "Partly © OpenStreetMap contributors (ODbL, openstreetmap.org/copyright). "
+    "The user is responsible for how the data is used — in particular for "
+    "marketing calls and marketing emails."
 )
 QUELLENHINWEIS_CSV = f"\n# {QUELLENHINWEIS}\n"
 
@@ -107,7 +145,7 @@ def _technik_text(lead):
     """
     status = lead.get("web_status") or "-"
     if status == "fehler":
-        return "defekt"
+        return "broken"
     if status != "ok":
         return "—"
     teile = []
@@ -115,24 +153,24 @@ def _technik_text(lead):
     if cms != "-":
         teile.append(cms.split(" ")[0][:12])
     if lead.get("web_https") is False:
-        teile.append("kein HTTPS")
+        teile.append("no HTTPS")
     if lead.get("web_mobil") is False:
-        teile.append("nicht mobil")
+        teile.append("not mobile")
     return " · ".join(teile) if teile else "ok"
 
 
 def _technik_tooltip(lead):
     if (lead.get("web_status") or "-") != "ok":
-        return "Website wurde nicht geprüft"
+        return "Website was not checked"
     zeilen = [
-        f"System: {lead.get('web_cms') or 'unbekannt'}",
-        f"HTTPS: {'ja' if lead.get('web_https') else 'nein'}",
-        f"Mobiltauglich: {'ja' if lead.get('web_mobil') else 'nein'}",
+        f"System: {lead.get('web_cms') or 'unknown'}",
+        f"HTTPS: {'yes' if lead.get('web_https') else 'no'}",
+        f"Mobile-friendly: {'yes' if lead.get('web_mobil') else 'no'}",
     ]
     if lead.get("web_jahr"):
         zeilen.append(f"Copyright: {lead['web_jahr']}")
     if lead.get("web_ms"):
-        zeilen.append(f"Ladezeit: {lead['web_ms']} ms · {lead.get('web_kb') or 0} KB")
+        zeilen.append(f"Load time: {lead['web_ms']} ms · {lead.get('web_kb') or 0} KB")
     return "\n".join(zeilen)
 
 
@@ -146,7 +184,7 @@ def export_wert(lead, feld):
     if wert is None or wert == "":
         return "-"
     if isinstance(wert, bool):
-        return "ja" if wert else "nein"
+        return "yes" if wert else "no"
     return wert
 
 
@@ -208,22 +246,22 @@ class LeadsPage(QWidget):
 
         self.cmb_country = QComboBox()
         for code in COUNTRY_ORDER:
-            self.cmb_country.addItem(COUNTRY_PRESETS[code]["label"], code)
+            self.cmb_country.addItem(COUNTRY_DISPLAY.get(code, COUNTRY_PRESETS[code]["label"]), code)
         self.cmb_country.currentIndexChanged.connect(self._on_country_changed)
-        field("Land", self.cmb_country)
+        field("Country", self.cmb_country)
 
         self.cmb_query = QComboBox()
         self.cmb_query.setEditable(True)
         self.cmb_query.setInsertPolicy(QComboBox.NoInsert)
-        self.cmb_query.lineEdit().setPlaceholderText("z. B. Elektriker, Zahnarzt, Bäckerei")
+        self.cmb_query.lineEdit().setPlaceholderText("Pick a preset or type a term in the directory's language")
         self.cmb_query.lineEdit().returnPressed.connect(self.start_search)
-        field("Branche / Suchbegriff", self.cmb_query, 3)
+        field("Industry / search term", self.cmb_query, 3)
 
         self.cmb_city = QComboBox()
         self.cmb_city.setEditable(True)
         self.cmb_city.setInsertPolicy(QComboBox.NoInsert)
         self.cmb_city.lineEdit().returnPressed.connect(self.start_search)
-        field("Stadt / Region", self.cmb_city, 2)
+        field("City / region", self.cmb_city, 2)
 
         self.spn_limit = QSpinBox()
         self.spn_limit.setRange(5, 200)
@@ -233,7 +271,7 @@ class LeadsPage(QWidget):
 
         btn_col = vbox(spacing=3)
         btn_col.addWidget(Label(" ", role="metaKey"))
-        self.btn_search = Button("Leads suchen", "search", variant="primary", on_click=self.start_search)
+        self.btn_search = Button("Search leads", "search", variant="primary", on_click=self.start_search)
         btn_col.addWidget(self.btn_search)
         row.addLayout(btn_col)
 
@@ -241,12 +279,12 @@ class LeadsPage(QWidget):
 
         # Zweite Zeile: was die Suche überspringt und worüber sie läuft.
         unten = hbox(spacing=SP_3)
-        self.chk_nur_neue = QCheckBox("Nur neue Firmen")
+        self.chk_nur_neue = QCheckBox("Only new companies")
         self.chk_nur_neue.setChecked(True)
         self.chk_nur_neue.setToolTip(
-            "Firmen überspringen, die dieselbe Suche schon einmal gefunden hat.\n"
-            "Die alten Ergebnisse bleiben im Verlauf links abrufbar.\n"
-            "Ausschalten, um die Liste komplett neu aufzubauen.")
+            "Skip companies that the same search has already found.\n"
+            "The old results remain available in the history on the left.\n"
+            "Turn off to rebuild the list from scratch.")
         unten.addWidget(self.chk_nur_neue)
 
         # Filter wirken nur auf die Anzeige, nie auf `self.leads`. Sonst würde
@@ -255,31 +293,31 @@ class LeadsPage(QWidget):
         unten.addSpacing(SP_3)
         self.spn_min_score = QSpinBox()
         self.spn_min_score.setRange(0, 100)
-        self.spn_min_score.setPrefix("Score ab ")
-        self.spn_min_score.setFixedWidth(112)
-        self.spn_min_score.setToolTip("Blendet Treffer unterhalb dieses Scores aus.\n"
-                                      "Die Liste selbst bleibt vollständig.")
+        self.spn_min_score.setPrefix("Min. score ")
+        self.spn_min_score.setFixedWidth(130)
+        self.spn_min_score.setToolTip("Hides results below this score.\n"
+                                      "The list itself stays complete.")
         self.spn_min_score.valueChanged.connect(self._filter_anwenden)
         unten.addWidget(self.spn_min_score)
 
-        self.chk_ohne_web = QCheckBox("Nur ohne Website")
-        self.chk_ohne_web.setToolTip("Für die Webdesign-Akquise: nur Firmen ohne "
-                                     "eigene oder mit defekter Webseite.")
+        self.chk_ohne_web = QCheckBox("Only without website")
+        self.chk_ohne_web.setToolTip("For web design leads: only companies without "
+                                     "their own website or with a broken one.")
         self.chk_ohne_web.stateChanged.connect(self._filter_anwenden)
         unten.addWidget(self.chk_ohne_web)
 
-        self.chk_mit_mail = QCheckBox("Nur mit E-Mail")
+        self.chk_mit_mail = QCheckBox("Only with email")
         self.chk_mit_mail.stateChanged.connect(self._filter_anwenden)
         unten.addWidget(self.chk_mit_mail)
 
         unten.addSpacing(SP_3)
-        unten.addWidget(Label("BEWERTUNG NACH", role="metaKey"))
+        unten.addWidget(Label("SCORE BY", role="metaKey"))
         self.cmb_profil = QComboBox()
         for schluessel, text in lead_score.PROFILE.items():
             self.cmb_profil.addItem(text, schluessel)
         self.cmb_profil.setToolTip(
-            "Wonach der Score rechnet. Umschalten kostet keinen einzigen Abruf —\n"
-            "die Rohdaten stehen im Lead, nur die Gewichtung ändert sich.")
+            "What the score is based on. Switching costs no extra request —\n"
+            "the raw data is stored in the lead, only the weighting changes.")
         self.cmb_profil.currentIndexChanged.connect(self._neu_bewerten)
         unten.addWidget(self.cmb_profil)
 
@@ -318,7 +356,7 @@ class LeadsPage(QWidget):
             sichtbar += 1 if passt else 0
 
         if self.leads and sichtbar < len(self.leads):
-            self.badge_sichtbar.setText(f"{sichtbar} von {len(self.leads)} sichtbar")
+            self.badge_sichtbar.setText(f"{sichtbar} of {len(self.leads)} visible")
             self.badge_sichtbar.show()
         else:
             self.badge_sichtbar.hide()
@@ -389,9 +427,9 @@ class LeadsPage(QWidget):
         self.proxy_bar.aktualisieren(self.ctx.settings, self.ctx.proxy_pool)
 
     def _build_results(self):
-        card = Card("Gefundene Unternehmen", padding=SP_4, spacing=SP_3)
+        card = Card("Companies found", padding=SP_4, spacing=SP_3)
 
-        self.btn_report = IconButton("globe", "Als HTML-Report im Browser ansehen", on_click=self._show_report)
+        self.btn_report = IconButton("globe", "View as HTML report in the browser", on_click=self._show_report)
         card.add_action(self.btn_report)
         card.add_action(Button("CSV", "file-text", on_click=self._export_csv))
         card.add_action(Button("Excel", "grid", on_click=self._export_excel))
@@ -400,18 +438,18 @@ class LeadsPage(QWidget):
 
         info = hbox(spacing=SP_2)
         self.badge_query = Badge("—", "accent")
-        self.badge_count = Badge("0 Treffer", "neutral")
-        self.badge_email = Badge("0 mit E-Mail", "success")
-        self.badge_rated = Badge("0 mit Bewertung", "warning")
-        self.badge_rated.setToolTip("Nur belegte Bewertungen aus der Quellseite — "
-                                    "es werden keine Werte geschätzt.")
-        self.badge_score_schnitt = Badge("Ø Score 0", "accent")
+        self.badge_count = Badge("0 results", "neutral")
+        self.badge_email = Badge("0 with email", "success")
+        self.badge_rated = Badge("0 with rating", "warning")
+        self.badge_rated.setToolTip("Only verified ratings from the source page — "
+                                    "no values are estimated.")
+        self.badge_score_schnitt = Badge("Avg. score 0", "accent")
         self.badge_score_schnitt.setToolTip(
-            "Durchschnitt über alle Treffer, nach dem gewählten Profil.")
-        self.badge_ohne_web = Badge("0 ohne Website", "neutral")
+            "Average across all results, based on the selected profile.")
+        self.badge_ohne_web = Badge("0 without website", "neutral")
         self.badge_ohne_web.setToolTip(
-            "Firmen ohne eigene oder mit defekter Webseite — für die "
-            "Webdesign-Akquise die interessanteste Gruppe.")
+            "Companies without their own website or with a broken one — "
+            "the most interesting group for web design leads.")
         for b in (self.badge_query, self.badge_count, self.badge_email,
                   self.badge_rated, self.badge_score_schnitt, self.badge_ohne_web):
             info.addWidget(b)
@@ -448,9 +486,9 @@ class LeadsPage(QWidget):
         self.table.setSortingEnabled(False)   # erst nach dem Scan, sonst springen Zeilen
 
         self.table_empty = EmptyState(
-            "briefcase", "Noch keine Suche gestartet",
-            "Branche und Ort wählen, dann „Leads suchen“. "
-            "Jeder Treffer erscheint live in dieser Liste.")
+            "briefcase", "No search started yet",
+            "Choose an industry and a location, then click “Search leads”. "
+            "Each result appears live in this list.")
 
         wrapper = QWidget()
         wl = vbox(wrapper, spacing=0)
@@ -461,13 +499,13 @@ class LeadsPage(QWidget):
         return card
 
     def _build_inspector(self):
-        card = Card("Lead-Inspector", padding=SP_4, spacing=SP_3)
+        card = Card("Lead inspector", padding=SP_4, spacing=SP_3)
 
-        self.btn_map_tab = IconButton("maximize", "Karte als grossen Tab öffnen",
+        self.btn_map_tab = IconButton("maximize", "Open map in a large tab",
                                       on_click=self._open_map_tab)
         card.add_action(self.btn_map_tab)
 
-        self.lbl_name = Label("Kein Unternehmen ausgewählt", role="leadName", wrap=True)
+        self.lbl_name = Label("No company selected", role="leadName", wrap=True)
         card.add(self.lbl_name)
 
         sub = hbox(spacing=SP_2)
@@ -480,13 +518,13 @@ class LeadsPage(QWidget):
         sub.addStretch(1)
         card.add_layout(sub)
 
-        self.row_phone = MetaRow("phone", "Telefon")
-        self.row_email = MetaRow("mail", "E-Mail")
-        self.row_person = MetaRow("user", "Ansprechpartner")
-        self.row_address = MetaRow("map-pin", "Adresse")
-        self.row_website = MetaRow("link", "Webseite", link=True)
+        self.row_phone = MetaRow("phone", "Phone")
+        self.row_email = MetaRow("mail", "Email")
+        self.row_person = MetaRow("user", "Contact person")
+        self.row_address = MetaRow("map-pin", "Address")
+        self.row_website = MetaRow("link", "Website", link=True)
         self.row_social = MetaRow("share", "Social Media")
-        self.row_tech = MetaRow("monitor", "Website-Technik")
+        self.row_tech = MetaRow("monitor", "Website tech")
         for row in (self.row_phone, self.row_email, self.row_person,
                     self.row_address, self.row_website, self.row_social,
                     self.row_tech):
@@ -499,7 +537,7 @@ class LeadsPage(QWidget):
         card.add(self.lbl_gruende)
 
         actions = hbox(spacing=SP_2)
-        self.btn_open_site = Button("Website öffnen", "globe", on_click=self._open_website)
+        self.btn_open_site = Button("Open website", "globe", on_click=self._open_website)
         self.btn_open_maps = Button("Google Maps", "map-pin", on_click=self._open_maps)
         actions.addWidget(self.btn_open_site)
         actions.addWidget(self.btn_open_maps)
@@ -508,8 +546,8 @@ class LeadsPage(QWidget):
 
         # Eingebettete, echte Karte
         self.map_stack = QStackedWidget()
-        self.map_empty = EmptyState("map-pin", "Standort-Vorschau",
-                                    "Wähle links ein Unternehmen — die Karte lädt dann hier.")
+        self.map_empty = EmptyState("map-pin", "Location preview",
+                                    "Select a company on the left — the map then loads here.")
         self.map_view = BrowserView(self.browser_panel)
         self.map_view.setMinimumHeight(260)
         self.map_stack.addWidget(self.map_empty)
@@ -526,7 +564,8 @@ class LeadsPage(QWidget):
         code = self.cmb_country.currentData() or "CH"
         preset = COUNTRY_PRESETS.get(code, COUNTRY_PRESETS["GLOBAL"])
 
-        for combo, values in ((self.cmb_query, preset["queries"]), (self.cmb_city, preset["cities"])):
+        anzeige = [QUERY_DISPLAY.get(q, q) for q in preset["queries"]]
+        for combo, values in ((self.cmb_query, anzeige), (self.cmb_city, preset["cities"])):
             current = combo.currentText()
             combo.blockSignals(True)
             combo.clear()
@@ -535,7 +574,7 @@ class LeadsPage(QWidget):
             combo.blockSignals(False)
 
         if not self.cmb_query.currentText():
-            self.cmb_query.setCurrentText(preset["queries"][0])
+            self.cmb_query.setCurrentText(anzeige[0])
         if not self.cmb_city.currentText():
             self.cmb_city.setCurrentText(preset["cities"][0])
 
@@ -544,12 +583,12 @@ class LeadsPage(QWidget):
             self.task.stop()
             return
 
-        query = self.cmb_query.currentText().strip()
+        query = suchbegriff(self.cmb_query.currentText())
         location = self.cmb_city.currentText().strip()
         code = self.cmb_country.currentData() or "CH"
 
         if not query:
-            self.ctx.toast("Bitte einen Suchbegriff eingeben.", "warning")
+            self.ctx.toast("Please enter a search term.", "warning")
             self.cmb_query.setFocus()
             return
 
@@ -562,8 +601,8 @@ class LeadsPage(QWidget):
             if bekannt:
                 frueher = lead_history.frueher_gesucht(query, location, code)
                 self.ctx.log(
-                    f"„{query}“ in {location} lief zuletzt {zeitform(frueher.get('zeit'))} — "
-                    f"bereits gefundene Firmen werden übersprungen.", "info")
+                    f"“{query}” in {location} last ran {zeitform(frueher.get('zeit'))} — "
+                    f"companies already found will be skipped.", "info")
 
         self._such_query, self._such_ort, self._such_land = query, location, code
         self._such_start = time.time()
@@ -576,12 +615,12 @@ class LeadsPage(QWidget):
         self._sync_badges(query)
         self._clear_inspector()
 
-        self.btn_search.setText("Abbrechen")
+        self.btn_search.setText("Cancel")
         self.btn_search.set_variant("danger")
         self.btn_search.set_icon_name("stop")
         self.ctx.set_busy(True)
-        self.ctx.set_status(f"Suche „{query}“ in {location} …")
-        self.ctx.log(f"Lead-Suche: {query} · {location} · {code}", "accent")
+        self.ctx.set_status(f"Searching “{query}” in {location} …")
+        self.ctx.log(f"Lead search: {query} · {location} · {code}", "accent")
 
         self.task.start(query, location, code, self.spn_limit.value(), self.proxy_pool,
                         threads=int(self.ctx.settings.get("threads", 8)),
@@ -607,30 +646,30 @@ class LeadsPage(QWidget):
         self.table.show()
         self.table_empty.hide()
         self._sync_badges()
-        self.ctx.set_status(f"{len(self.leads)} Unternehmen gefunden …")
+        self.ctx.set_status(f"{len(self.leads)} companies found …")
 
     def _on_finished(self, total):
-        self.btn_search.setText("Leads suchen")
+        self.btn_search.setText("Search leads")
         self.btn_search.set_variant("primary")
         self.btn_search.set_icon_name("search")
         self.ctx.set_busy(False)
 
         rated = sum(1 for x in self.leads if x.get("rating") is not None)
         alt = getattr(self.task, "uebersprungen", 0)
-        self.ctx.set_status(f"{total} Unternehmen · {rated} mit Bewertung"
-                            + (f" · {alt} schon bekannt" if alt else ""))
+        self.ctx.set_status(f"{total} companies · {rated} with rating"
+                            + (f" · {alt} already known" if alt else ""))
         if total:
             self.ctx.toast(
-                (f"{total} neue Unternehmen — {alt} waren schon aus früheren Suchen bekannt"
-                 if alt else f"{total} Unternehmen gefunden, {rated} mit belegter Bewertung"),
+                (f"{total} new companies — {alt} were already known from earlier searches"
+                 if alt else f"{total} companies found, {rated} with a verified rating"),
                 "success")
             self._in_verlauf_sichern()
         elif alt:
             # Kein Treffer, aber es wurde etwas übersprungen: nichts Neues da.
-            self.ctx.toast(f"Nichts Neues — alle {alt} gefundenen Firmen stehen schon "
-                           f"im Verlauf. Dort mit einem Klick abrufbar.", "info")
+            self.ctx.toast(f"Nothing new — all {alt} companies found are already "
+                           f"in the history. Available there with one click.", "info")
         else:
-            self.ctx.toast("Keine Treffer — anderen Begriff oder Ort probieren.", "warning")
+            self.ctx.toast("No results — try a different term or location.", "warning")
 
         # Jetzt darf sortiert werden (z. B. nach Bewertung absteigend).
         self.table.setSortingEnabled(True)
@@ -651,11 +690,11 @@ class LeadsPage(QWidget):
     def load_from_history(self, eintrag_id):
         """Ein gespeichertes Ergebnis zurück in die Tabelle holen."""
         if self.task.is_running():
-            self.ctx.toast("Erst die laufende Suche beenden.", "warning")
+            self.ctx.toast("Finish the running search first.", "warning")
             return
         leads = lead_history.laden(eintrag_id)
         if not leads:
-            self.ctx.toast("Diese Suche lässt sich nicht mehr laden.", "error")
+            self.ctx.toast("This search can no longer be loaded.", "error")
             self.ctx.refresh_search_history()
             return
 
@@ -663,7 +702,7 @@ class LeadsPage(QWidget):
         query = kopf.get("query", "")
         ort = kopf.get("location", "")
         if query:
-            self.cmb_query.setCurrentText(query)
+            self.cmb_query.setCurrentText(QUERY_DISPLAY.get(query, query))
         if ort:
             self.cmb_city.setCurrentText(ort)
         land = kopf.get("country")
@@ -700,11 +739,11 @@ class LeadsPage(QWidget):
         self.ctx.update_action_button()
 
         rated = sum(1 for x in self.leads if x.get("rating") is not None)
-        self.ctx.set_status(f"{len(self.leads)} Unternehmen · {rated} mit Bewertung "
-                            f"(aus dem Verlauf)")
-        self.ctx.toast(f"„{query}“ aus dem Verlauf geladen — {len(self.leads)} Firmen, "
-                       f"ohne neue Abfrage.", "success")
-        self.ctx.log(f"Verlauf geladen: {query} · {ort} · {len(self.leads)} Firmen", "accent")
+        self.ctx.set_status(f"{len(self.leads)} companies · {rated} with rating "
+                            f"(from history)")
+        self.ctx.toast(f"“{query}” loaded from history — {len(self.leads)} companies, "
+                       f"no new request.", "success")
+        self.ctx.log(f"History loaded: {query} · {ort} · {len(self.leads)} companies", "accent")
 
     # ------------------------------------------------------------------
     # Tabelle
@@ -788,7 +827,7 @@ class LeadsPage(QWidget):
                 item.setData(Qt.EditRole, len(links))
                 item.setData(Qt.DisplayRole, value)
                 item.setToolTip("\n".join(f"{k}: {v}" for k, v in links.items())
-                                or "keine Profile gefunden")
+                                or "no profiles found")
             elif col == COL_TECH:
                 item.setToolTip(_technik_tooltip(lead))
             elif col == COL_RATING:
@@ -798,8 +837,8 @@ class LeadsPage(QWidget):
                 item.setData(Qt.DisplayRole, value)
                 item.setTextAlignment(Qt.AlignCenter)
                 source = lead.get("rating_source") or ""
-                item.setToolTip(f"Quelle: {source}" if source
-                                else "Für diesen Eintrag ist keine Bewertung belegt")
+                item.setToolTip(f"Source: {source}" if source
+                                else "No verified rating for this entry")
             self.table.setItem(row, col, item)
 
     def _sync_badges(self, query=None):
@@ -807,18 +846,18 @@ class LeadsPage(QWidget):
             self.badge_query.setText(query.upper())
         elif self.leads:
             self.badge_query.setText(self.leads[0].get("category", "—").upper())
-        self.badge_count.setText(f"{len(self.leads)} Treffer")
+        self.badge_count.setText(f"{len(self.leads)} results")
         with_email = sum(1 for x in self.leads if x.get("email", "-") != "-")
-        self.badge_email.setText(f"{with_email} mit E-Mail")
+        self.badge_email.setText(f"{with_email} with email")
         rated = sum(1 for x in self.leads if x.get("rating") is not None)
-        self.badge_rated.setText(f"{rated} mit Bewertung")
+        self.badge_rated.setText(f"{rated} with rating")
         schnitt = (round(sum(int(x.get("score") or 0) for x in self.leads) / len(self.leads))
                    if self.leads else 0)
-        self.badge_score_schnitt.setText(f"Ø Score {schnitt}")
+        self.badge_score_schnitt.setText(f"Avg. score {schnitt}")
         ohne_web = sum(1 for x in self.leads
                        if (x.get("website") or "-") == "-"
                        or x.get("web_status") == "fehler")
-        self.badge_ohne_web.setText(f"{ohne_web} ohne Website")
+        self.badge_ohne_web.setText(f"{ohne_web} without website")
 
     def _on_row_selected(self):
         rows = self.table.selectionModel().selectedRows()
@@ -839,7 +878,7 @@ class LeadsPage(QWidget):
     # ------------------------------------------------------------------
 
     def _clear_inspector(self):
-        self.lbl_name.setText("Kein Unternehmen ausgewählt")
+        self.lbl_name.setText("No company selected")
         self.badge_cat.setText("—")
         self.badge_rating.setText("—")
         self.badge_score.setText("—")
@@ -859,21 +898,21 @@ class LeadsPage(QWidget):
         self.badge_score.set_tone("success" if score >= 70
                                   else "warning" if score >= 40 else "neutral")
         self.badge_score.setToolTip(lead_score.PROFILE.get(
-            lead.get("score_profil"), "noch nicht bewertet"))
+            lead.get("score_profil"), "not scored yet"))
         self.lbl_gruende.setText(lead_score.zusammenfassen(
             lead.get("score_gruende"), hoechstens=8))
 
         rating, count = lead.get("rating"), lead.get("rating_count")
         source = lead.get("rating_source") or ""
         if rating is None:
-            self.badge_rating.setText("keine Bewertung")
+            self.badge_rating.setText("no rating")
             self.badge_rating.set_tone("neutral")
-            self.badge_rating.setToolTip("Auf der Quellseite ist für diesen Eintrag "
-                                         "keine Bewertung hinterlegt.")
+            self.badge_rating.setToolTip("The source page has no rating "
+                                         "for this entry.")
         else:
             self.badge_rating.setText(f"★ {format_rating(rating, count)}")
             self.badge_rating.set_tone("warning")
-            self.badge_rating.setToolTip(f"Quelle: {source}" if source else "")
+            self.badge_rating.setToolTip(f"Source: {source}" if source else "")
         self.row_phone.set_value(lead.get("phone"))
         mail = lead.get("email") or "-"
         zweite = lead.get("email2") or "-"
@@ -899,18 +938,18 @@ class LeadsPage(QWidget):
 
     def _open_map_tab(self):
         if not self.selected_lead:
-            self.ctx.toast("Zuerst ein Unternehmen auswählen.", "warning")
+            self.ctx.toast("Select a company first.", "warning")
             return
         self.ctx.render_html(
             webpages.map_page(self.selected_lead, self._colors),
-            f"Karte — {self.selected_lead['name']}",
+            f"Map — {self.selected_lead['name']}",
             base_url=webpages.MAP_BASE_URL, new_tab=True)
 
     def _open_website(self):
         if self.selected_lead and self.selected_lead.get("website", "-") != "-":
             self.ctx.open_in_browser(self.selected_lead["website"], new_tab=True)
         else:
-            self.ctx.toast("Für diesen Lead ist keine Website hinterlegt.", "warning")
+            self.ctx.toast("No website is stored for this lead.", "warning")
 
     def _open_maps(self):
         if self.selected_lead:
@@ -920,16 +959,16 @@ class LeadsPage(QWidget):
         # In der Zwischenablage liegt der Text schon — `MetaRow` erledigt das
         # selbst. Hier bleibt nur die Meldung, die es nur auf dieser Seite gibt.
         if text and text != "—":
-            self.ctx.toast("Kopiert", "success")
+            self.ctx.toast("Copied", "success")
 
     def _show_report(self):
         if not self.leads:
-            self.ctx.toast("Noch keine Leads vorhanden.", "warning")
+            self.ctx.toast("No leads yet.", "warning")
             return
         self.ctx.render_html(
             webpages.leads_report(self.leads, self.cmb_query.currentText(),
                                   self.cmb_city.currentText(), self._colors),
-            "Lead-Report", new_tab=True)
+            "Lead report", new_tab=True)
 
     # ------------------------------------------------------------------
     # Kontextmenü
@@ -947,22 +986,22 @@ class LeadsPage(QWidget):
         muted = (self._colors or {}).get("text_muted", "#8b99ad")
         menu = QMenu(self)
         if lead.get("website", "-") != "-":
-            menu.addAction(icons.icon("globe", muted, 15), "Website im Browser öffnen",
+            menu.addAction(icons.icon("globe", muted, 15), "Open website in browser",
                            lambda: self.ctx.open_in_browser(lead["website"], new_tab=True))
-        menu.addAction(icons.icon("map-pin", muted, 15), "Karte öffnen",
+        menu.addAction(icons.icon("map-pin", muted, 15), "Open map",
                        lambda: self.ctx.render_html(webpages.map_page(lead, self._colors),
-                                                    f"Karte — {lead['name']}",
+                                                    f"Map — {lead['name']}",
                                                     base_url=webpages.MAP_BASE_URL, new_tab=True))
         menu.addSeparator()
-        for key, icon_name, label in (("phone", "phone", "Telefon"),
-                                      ("email", "mail", "E-Mail"),
-                                      ("address", "map-pin", "Adresse")):
+        for key, icon_name, label in (("phone", "phone", "Phone"),
+                                      ("email", "mail", "Email"),
+                                      ("address", "map-pin", "Address")):
             value = lead.get(key, "-")
             if value and value != "-":
-                menu.addAction(icons.icon(icon_name, muted, 15), f"{label} kopieren",
+                menu.addAction(icons.icon(icon_name, muted, 15), f"Copy {label.lower()}",
                                lambda v=value: self._copy(v))
         menu.addSeparator()
-        menu.addAction(icons.icon("trash", muted, 15), "Aus Liste entfernen",
+        menu.addAction(icons.icon("trash", muted, 15), "Remove from list",
                        lambda: self._remove_lead(lead))
         menu.exec(self.table.viewport().mapToGlobal(pos))
 
@@ -990,7 +1029,7 @@ class LeadsPage(QWidget):
 
     def _ask_path(self, title, default_ext, filter_text):
         if not self._sichtbare_leads():
-            self.ctx.toast("Keine Leads zum Exportieren.", "warning")
+            self.ctx.toast("No leads to export.", "warning")
             return None
         suggested = f"leads_{time.strftime('%Y-%m-%d_%H%M')}{default_ext}"
         path, _ = QFileDialog.getSaveFileName(
@@ -998,11 +1037,11 @@ class LeadsPage(QWidget):
         return path or None
 
     def _report_export(self, path):
-        self.ctx.toast(f"Exportiert: {Path(path).name}", "success")
-        self.ctx.log(f"Export gespeichert: {path}", "success")
+        self.ctx.toast(f"Exported: {Path(path).name}", "success")
+        self.ctx.log(f"Export saved: {path}", "success")
 
     def _export_csv(self):
-        path = self._ask_path("Als CSV speichern", ".csv", "CSV-Datei (*.csv)")
+        path = self._ask_path("Save as CSV", ".csv", "CSV file (*.csv)")
         if not path:
             return
         try:
@@ -1016,10 +1055,10 @@ class LeadsPage(QWidget):
                 f.write(QUELLENHINWEIS_CSV)
             self._report_export(path)
         except OSError as e:
-            self.ctx.toast(f"Speichern fehlgeschlagen: {e}", "error")
+            self.ctx.toast(f"Saving failed: {e}", "error")
 
     def _export_json(self):
-        path = self._ask_path("Als JSON speichern", ".json", "JSON-Datei (*.json)")
+        path = self._ask_path("Save as JSON", ".json", "JSON file (*.json)")
         if not path:
             return
         try:
@@ -1030,10 +1069,10 @@ class LeadsPage(QWidget):
                 json.dump(daten, f, indent=2, ensure_ascii=False)
             self._report_export(path)
         except OSError as e:
-            self.ctx.toast(f"Speichern fehlgeschlagen: {e}", "error")
+            self.ctx.toast(f"Saving failed: {e}", "error")
 
     def _export_txt(self):
-        path = self._ask_path("Als Text speichern", ".txt", "Textdatei (*.txt)")
+        path = self._ask_path("Save as text", ".txt", "Text file (*.txt)")
         if not path:
             return
         leads = self._sichtbare_leads()
@@ -1041,7 +1080,7 @@ class LeadsPage(QWidget):
             with open(path, "w", encoding="utf-8") as f:
                 f.write("=" * 76 + "\n")
                 f.write(f"BUSINESS LEADS · {time.strftime('%d.%m.%Y %H:%M')}\n")
-                f.write(f"{len(leads)} Unternehmen\n")
+                f.write(f"{len(leads)} companies\n")
                 f.write("=" * 76 + "\n\n")
                 for i, lead in enumerate(leads, 1):
                     f.write(f"{i}. {lead['name']}\n")
@@ -1051,17 +1090,17 @@ class LeadsPage(QWidget):
                         f.write(f"   {label:<22}{export_wert(lead, key)}\n")
                     gruende = lead.get("score_gruende") or []
                     if gruende:
-                        f.write("   Score-Begründung:\n")
+                        f.write("   Score breakdown:\n")
                         for g in gruende:
                             f.write(f"     {g['punkte']:+4d}  {g['text']}\n")
                     f.write("-" * 76 + "\n\n")
                 f.write(QUELLENHINWEIS + "\n")
             self._report_export(path)
         except OSError as e:
-            self.ctx.toast(f"Speichern fehlgeschlagen: {e}", "error")
+            self.ctx.toast(f"Saving failed: {e}", "error")
 
     def _export_excel(self):
-        path = self._ask_path("Als Excel speichern", ".xls", "Excel-Tabelle (*.xls)")
+        path = self._ask_path("Save as Excel", ".xls", "Excel spreadsheet (*.xls)")
         if not path:
             return
 
@@ -1123,7 +1162,7 @@ class LeadsPage(QWidget):
                 f.write(head + rows + "  </Table>\n </Worksheet>\n</Workbook>")
             self._report_export(path)
         except OSError as e:
-            self.ctx.toast(f"Speichern fehlgeschlagen: {e}", "error")
+            self.ctx.toast(f"Saving failed: {e}", "error")
 
     # ------------------------------------------------------------------
 

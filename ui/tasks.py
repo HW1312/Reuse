@@ -112,7 +112,7 @@ def _datei_holen(url, ziel, referer, weiter, max_bytes=0, fortschritt=None):
             # Eine Seite statt einer Datei: HTML gehört nicht in den Player.
             art = res.headers.get("Content-Type", "").lower()
             if art.startswith("text/"):
-                raise ValueError(f"keine Videodatei, sondern {art}")
+                raise ValueError(f"not a video file but {art}")
             gesamt = int(res.headers.get("Content-Length") or 0)
             geladen = 0
             with open(teil, "wb") as f:
@@ -205,7 +205,7 @@ class MediaScanTask(_Task):
                                             on_found=lambda neue: self.found.emit(list(neue)),
                                             on_pause=lambda info: self.pausiert.emit(dict(info)))
         except Exception as e:
-            self.log.emit(f"Scan fehlgeschlagen: {e}", "error")
+            self.log.emit(f"Scan failed: {e}", "error")
         finally:
             if self.scraper:
                 self.scraper.close()
@@ -274,7 +274,7 @@ class MediaDownloadTask(_Task):
             )
             count = len(done)
         except Exception as e:
-            self.log.emit(f"Download fehlgeschlagen: {e}", "error")
+            self.log.emit(f"Download failed: {e}", "error")
         finally:
             if self.scraper:
                 self.scraper.close()
@@ -321,7 +321,7 @@ class LeadScanTask(_Task):
             total = len(leads)
             self.uebersprungen = getattr(self.scraper, "uebersprungen_bekannt", 0)
         except Exception as e:
-            self.log.emit(f"Lead-Suche fehlgeschlagen: {e}", "error")
+            self.log.emit(f"Lead search failed: {e}", "error")
         finally:
             if self.scraper:
                 self.scraper.close()
@@ -394,7 +394,7 @@ class ProxyCheckTask(_Task):
                     if result is not None and result.status == "ok":
                         ok += 1
         except Exception as e:
-            self.log.emit(f"Proxy-Prüfung fehlgeschlagen: {e}", "error")
+            self.log.emit(f"Proxy check failed: {e}", "error")
         finally:
             self.finished.emit(ok, len(proxies))
 
@@ -439,16 +439,16 @@ class PreviewFetchTask(_Task):
                 self.loaded.emit(url, data, ctype)
         except requests.HTTPError as e:
             code = e.response.status_code if e.response is not None else "?"
-            grund = {401: "Zugriff verweigert", 403: "Der Server gibt die Datei nur "
-                                                     "auf seiner eigenen Seite heraus",
-                     404: "Datei gibt es nicht mehr",
-                     429: "Rate-Limit, zu viele Anfragen — "
-                          "kurz warten"}.get(code, "Server lehnt ab")
+            grund = {401: "Access denied", 403: "The server only serves this file "
+                                                     "on its own site",
+                     404: "File no longer exists",
+                     429: "Rate limit, too many requests — "
+                          "wait a moment"}.get(code, "Server refused")
             if self._is_current(token):
                 self.error.emit(url, f"HTTP {code} — {grund}")
         except requests.Timeout:
             if self._is_current(token):
-                self.error.emit(url, "Zeitüberschreitung beim Laden")
+                self.error.emit(url, "Timed out while loading")
         except Exception as e:
             if self._is_current(token):
                 self.error.emit(url, str(e))
@@ -1024,7 +1024,7 @@ class VideoVorhalteTask(_Task):
             ok = _datei_holen(url, video_cache_path(kennung), referer,
                               lambda: self.laeuft(kennung))
         except Exception as e:
-            self.log.emit(f"Video nicht zwischengespeichert ({e})", "info")
+            self.log.emit(f"Video not cached ({e})", "info")
         finally:
             with self._lock:
                 if kennung in self._laufend:

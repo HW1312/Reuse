@@ -271,7 +271,7 @@ def format_rating(value, count=None):
     """Einheitliche Anzeige: „4,9 (1424)" oder „—"."""
     if value is None:
         return "—"
-    text = f"{value:.1f}".replace(".", ",")
+    text = f"{value:.1f}"
     if count:
         return f"{text} ({count})"
     return text

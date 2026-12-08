@@ -1,6 +1,6 @@
 // ==UserScript==
-// @name         Popup- und Paywall-Entferner
-// @description  Räumt Newsletter-Popups und Paywall-Overlays weg, hebt Unschärfe und abgeschnittenen Text auf. Alt+Shift+Klick entfernt ein Element von Hand.
+// @name         Popup and paywall remover
+// @description  Clears away newsletter popups and paywall overlays, removes blur and truncated text. Alt+Shift+click removes an element manually.
 // @version      1.0
 // @author       Reuse
 // @icon         unlock
@@ -152,7 +152,7 @@
   function melden(n) {
     if (!document.body) return;
     var box = document.createElement("div");
-    box.textContent = n + " Sperre" + (n === 1 ? "" : "n") + " entfernt";
+    box.textContent = n + " block" + (n === 1 ? "" : "s") + " removed";
     box.style.cssText = [
       "position:fixed", "left:14px", "top:14px", "z-index:2147483647",
       "background:rgba(18,20,26,.93)", "color:#e8ecf4",

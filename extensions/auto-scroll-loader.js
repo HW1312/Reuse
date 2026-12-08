@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Auto-Scroll / Lazy-Loader
-// @description  Scrollt die Seite selbsttätig bis ans Ende und klickt "Mehr laden", damit der Scraper alle Inhalte sieht. Start/Stopp mit Alt+S.
+// @description  Scrolls the page automatically to the end and clicks "Load more" so the scraper sees all content. Start/stop with Alt+S.
 // @version      1.0
 // @author       Reuse
 // @icon         chevrons-down
@@ -107,10 +107,10 @@
     else if (amEnde) idle = 0;
 
     var prozent = hoehe > 0 ? Math.min(100, Math.round((el.scrollTop + el.clientHeight) / hoehe * 100)) : 0;
-    hudZeigen("Auto-Scroll  " + prozent + "%   " + Math.round(hoehe / 1000) + "k px\nAlt+S oder Esc zum Stoppen");
+    hudZeigen("Auto-Scroll  " + prozent + "%   " + Math.round(hoehe / 1000) + "k px\nAlt+S or Esc to stop");
 
-    if (idle >= IDLE_LIMIT) return stop("Ende erreicht");
-    if (Date.now() - startZeit > MAX_MS) return stop("Zeitlimit erreicht");
+    if (idle >= IDLE_LIMIT) return stop("end reached");
+    if (Date.now() - startZeit > MAX_MS) return stop("time limit reached");
   }
 
   function start() {
@@ -120,19 +120,19 @@
     lastHeight = el.scrollHeight;
     startZeit = Date.now();
     timer = setInterval(schritt, TICK);
-    hudZeigen("Auto-Scroll gestartet\nAlt+S oder Esc zum Stoppen");
+    hudZeigen("Auto-scroll started\nAlt+S or Esc to stop");
   }
 
   function stop(grund) {
     clearInterval(timer);
     timer = null;
     var el = ziel();
-    hudZeigen("Auto-Scroll: " + grund + "\n" + schritte + " Schritte, " +
-              Math.round(el.scrollHeight / 1000) + "k px Seitenhöhe", 4000);
+    hudZeigen("Auto-Scroll: " + grund + "\n" + schritte + " steps, " +
+              Math.round(el.scrollHeight / 1000) + "k px page height", 4000);
   }
 
   function toggle() {
-    if (timer) stop("gestoppt"); else start();
+    if (timer) stop("stopped"); else start();
   }
 
   addEventListener("keydown", function (e) {
@@ -141,12 +141,12 @@
       e.stopPropagation();
       toggle();
     } else if (e.key === "Escape" && timer) {
-      stop("abgebrochen");
+      stop("cancelled");
     }
   }, true);
 
   // Wer von Hand nach oben scrollt, will die Automatik offensichtlich nicht mehr.
   addEventListener("wheel", function (e) {
-    if (timer && e.deltaY < 0) stop("manuell gestoppt");
+    if (timer && e.deltaY < 0) stop("stopped manually");
   }, { passive: true });
 })();

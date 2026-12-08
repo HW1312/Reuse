@@ -103,7 +103,7 @@ class Mitschrift:
         try:
             eintraege = self.treiber.get_log("performance")
         except Exception as e:
-            self.log(f"  Netzwerkprotokoll nicht lesbar: {e}")
+            self.log(f"  Network log not readable: {e}")
             return
 
         for eintrag in eintraege:
@@ -162,9 +162,9 @@ def player_starten(treiber, log):
     try:
         treffer = treiber.execute_script(ANSPIELEN) or []
         if any(treffer):
-            log(f"  <video> spielt: {[t for t in treffer if t]}")
+            log(f"  <video> playing: {[t for t in treffer if t]}")
     except Exception as e:
-        log(f"  Anspielen im Hauptrahmen fehlgeschlagen: {e}")
+        log(f"  Starting playback in the main frame failed: {e}")
 
     rahmen = []
     try:
@@ -246,9 +246,9 @@ def scanner_sicht(quelltext, url):
             suchtext += "\n" + flache_daten_paare(skript.get_text())
 
     aus = []
-    for regex, art, herkunft in ((VIDEO_JSON_KEYS, "video", "benannt"),
-                                 (VIDEO_JSON_VAGE, "video", "vage"),
-                                 (IMG_JSON_KEYS, "image", "benannt")):
+    for regex, art, herkunft in ((VIDEO_JSON_KEYS, "video", "named"),
+                                 (VIDEO_JSON_VAGE, "video", "vague"),
+                                 (IMG_JSON_KEYS, "image", "named")):
         for m in regex.finditer(suchtext):
             adresse = json_adresse_saeubern(m.group(1))
             if adresse.startswith(("http", "//", "/")):
@@ -261,7 +261,7 @@ def scanner_sicht(quelltext, url):
             ziel = urljoin(url, link["href"].strip())
             ziel = weiterleitungs_ziel(ziel) or ziel
             if urlparse(ziel).netloc != eigene:
-                aus.append({"url": ziel, "art": "video", "schluessel": "Kachel"})
+                aus.append({"url": ziel, "art": "video", "schluessel": "tile"})
     # Reihenfolge behalten, Doppelte weg: welcher Treffer zuerst kam, sagt
     # etwas darueber, welchen der Scanner nimmt.
     gesehen, eindeutig = set(), []
@@ -284,81 +284,81 @@ def yt_dlp_sicht(url, log):
                               capture_output=True, text=True, timeout=120,
                               encoding="utf-8", errors="replace")
     except FileNotFoundError:
-        return "yt-dlp nicht gefunden."
+        return "yt-dlp not found."
     except subprocess.TimeoutExpired:
-        return "yt-dlp hat nach 120 s nicht geantwortet."
-    log(f"  yt-dlp beendet mit {lauf.returncode}")
+        return "yt-dlp did not respond after 120 s."
+    log(f"  yt-dlp exited with {lauf.returncode}")
     return (lauf.stdout or "") + (("\n[stderr]\n" + lauf.stderr) if lauf.stderr else "")
 
 
 def bericht_schreiben(ziel, url, daten):
     """Alles Gefundene als lesbaren Bericht ablegen."""
-    z = ["# Seitenanalyse\n",
-         f"- Adresse: {url}",
-         f"- Zeitpunkt: {datetime.now():%Y-%m-%d %H:%M:%S}",
-         f"- Antworten insgesamt: {len(daten['antworten'])}\n",
-         "## Was der Player abspielt (`<video>` nach dem Start)\n"]
+    z = ["# Page analysis\n",
+         f"- Address: {url}",
+         f"- Time: {datetime.now():%Y-%m-%d %H:%M:%S}",
+         f"- Total responses: {len(daten['antworten'])}\n",
+         "## What the player plays (`<video>` after start)\n"]
 
     if daten["video"]:
         for v in daten["video"]:
             z.append(f"- currentSrc: `{v['currentSrc'] or '—'}`")
             if v.get("rahmen"):
-                z.append(f"  - im Rahmen `{v['rahmen']}`")
+                z.append(f"  - in frame `{v['rahmen']}`")
             z.append(f"  - src: `{v['src'] or '—'}`, "
-                     f"Bild: {v['breite']}×{v['hoehe']}, Dauer: {v['dauer']}")
+                     f"Picture: {v['breite']}×{v['hoehe']}, Duration: {v['dauer']}")
             if v.get("fehler"):
-                z.append(f"  - Fehler: `{v['fehler']}`")
+                z.append(f"  - Error: `{v['fehler']}`")
             for q in v["quellen"]:
                 z.append(f"  - <source> `{q['src']}` ({q['typ']} {q['label']})")
     else:
-        z.append("_Kein `<video>`-Element gefunden, auch in keinem Rahmen — der "
-                 "Player baut sich vermutlich erst beim Klick auf._")
+        z.append("_No `<video>` element found, not in any frame either — the "
+                 "player probably only builds itself on click._")
     z.append("")
 
-    for titel, schluessel in (("Manifeste (HLS/DASH)", "manifeste"),
-                              ("Fertige Videodateien", "dateien")):
+    for titel, schluessel in (("Manifests (HLS/DASH)", "manifeste"),
+                              ("Complete video files", "dateien")):
         z.append(f"## {titel}\n")
         if not daten[schluessel]:
-            z.append("_nichts_\n")
+            z.append("_nothing_\n")
             continue
         for a in daten[schluessel]:
             ang = daten["antworten"].get(a, {})
             z.append(f"- `{a}`")
             z.append(f"  - {ang.get('mime', '?')}, Status {ang.get('status')}, "
-                     f"Laenge {ang.get('laenge') or '?'}")
+                     f"Length {ang.get('laenge') or '?'}")
         z.append("")
 
-    z.append("## Bruchstuecke (Streamteile, nach Verzeichnis)\n")
+    z.append("## Fragments (stream segments, by directory)\n")
     if daten["bruchstuecke"]:
         for verz, anzahl in sorted(daten["bruchstuecke"].items(),
                                    key=lambda x: -x[1]):
             z.append(f"- {anzahl}× `{verz}`")
     else:
-        z.append("_keine_")
+        z.append("_none_")
     z.append("")
 
-    z.append("## Was der Scanner aus dem Quelltext naehme\n")
-    z.append("Reihenfolge wie im Quelltext — der erste benannte Treffer ist "
-             "typischerweise der, der in der Liste landet.\n")
+    z.append("## What the scanner would take from the source\n")
+    z.append("Order as in the source — the first named match is "
+             "typically the one that ends up in the list.\n")
     for e in daten["scanner"][:60]:
         z.append(f"- [{e['art']}/{e['schluessel']}] `{e['url']}`")
     if not daten["scanner"]:
-        z.append("_nichts_")
+        z.append("_nothing_")
     z.append("")
 
-    z.append("## Eingebettete Rahmen\n")
+    z.append("## Embedded frames\n")
     for r in daten["rahmen"]:
         z.append(f"- `{r}`")
     if not daten["rahmen"]:
-        z.append("_keine_")
+        z.append("_none_")
     z.append("")
 
-    z.append("## Auffaellige Antworten (JSON / API)\n")
+    z.append("## Notable responses (JSON / API)\n")
     for a in daten["auffaellig"]:
         ang = daten["antworten"].get(a, {})
         z.append(f"- `{a}` — {ang.get('mime')} ({ang.get('typ')})")
     if not daten["auffaellig"]:
-        z.append("_keine_")
+        z.append("_none_")
     z.append("")
 
     z.append("## yt-dlp\n")
@@ -370,14 +370,14 @@ def bericht_schreiben(ziel, url, daten):
 
 def main():
     p = argparse.ArgumentParser(
-        description="Mitlesen, wie eine Videoseite ihr Material ausliefert.")
+        description="Monitor how a video page delivers its media.")
     p.add_argument("url")
     p.add_argument("--warten", type=float, default=30.0,
-                   help="Sekunden mitlesen, nachdem die Seite steht (Vorgabe 30)")
+                   help="Seconds to keep monitoring after the page has loaded (default 30)")
     p.add_argument("--headless", action="store_true",
-                   help="ohne sichtbares Fenster — Altersabfragen bleiben dann stehen")
+                   help="without a visible window — age checks will then stay unanswered")
     p.add_argument("--ziel", default="analyse",
-                   help="Ordner fuer die Berichte (Vorgabe: ./analyse)")
+                   help="Folder for the reports (default: ./analyse)")
     args = p.parse_args()
 
     def log(text):
@@ -407,25 +407,25 @@ def main():
     ziel = os.path.join(args.ziel, f"{wirt}-{datetime.now():%Y%m%d-%H%M%S}")
     os.makedirs(ziel, exist_ok=True)
 
-    log(f"Browser startet{' (headless)' if args.headless else ''} …")
+    log(f"Browser starting{' (headless)' if args.headless else ''} …")
     treiber = webdriver.Chrome(options=o)
     rahmen, quelltext, stand = [], "", []
     try:
         treiber.set_page_load_timeout(90)
         mit = Mitschrift(treiber, log)
-        log(f"Seite wird geoeffnet: {args.url}")
+        log(f"Opening page: {args.url}")
         try:
             treiber.get(args.url)
         except Exception as e:
-            log(f"  Seitenaufbau abgebrochen ({e}) — es wird trotzdem mitgelesen.")
+            log(f"  Page load aborted ({e}) — monitoring anyway.")
 
         mit.abholen()
         time.sleep(2)
-        log("Player wird gestartet …")
+        log("Starting player …")
         rahmen = player_starten(treiber, log)
 
-        log(f"{args.warten:.0f} s mitlesen." +
-            ("" if args.headless else " Altersabfrage jetzt wegklicken, falls eine kommt."))
+        log(f"Monitoring for {args.warten:.0f} s." +
+            ("" if args.headless else " Dismiss the age check now if one appears."))
         ende = time.monotonic() + args.warten
         runde = 0
         while time.monotonic() < ende:
@@ -499,9 +499,9 @@ def main():
     bericht_schreiben(ziel, args.url, daten)
 
     log("")
-    log(f"Fertig. {len(mit.antworten)} Antworten, {len(manifeste)} Manifest(e), "
-        f"{len(dateien)} Videodatei(en), {len(mit.koerper)} Wortlaute.")
-    log(f"Bericht: {os.path.abspath(os.path.join(ziel, 'bericht.md'))}")
+    log(f"Done. {len(mit.antworten)} responses, {len(manifeste)} manifest(s), "
+        f"{len(dateien)} video file(s), {len(mit.koerper)} response bodies.")
+    log(f"Report: {os.path.abspath(os.path.join(ziel, 'bericht.md'))}")
 
 
 if __name__ == "__main__":

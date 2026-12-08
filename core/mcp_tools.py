@@ -22,97 +22,91 @@ JEDE_GRUPPE = "*"
 GROUPS = [
     {
         "id": "read_web",
-        "name": "Seiten lesen und rendern",
+        "name": "Read and render pages",
         "level": LEVEL_READ,
         "description":
-            "Der Client kann Adressen aufrufen und bekommt die Seite zurück — "
-            "und zwar nach dem Ausführen von JavaScript, weil hier ein echtes "
-            "Chromium rendert. Genau das kann ein Sprachmodell sonst nicht.",
+            "The client can open URLs and gets the page back — after "
+            "JavaScript has run, because a real Chromium renders it here. "
+            "That is exactly what a language model cannot do on its own.",
         "risk":
-            "Aufrufe laufen über deine Internetverbindung und, falls "
-            "eingeschaltet, über deine Proxys. Gerenderte Seiten sehen die "
-            "Anmeldungen aus deinem Browserprofil — eine abgerufene Seite kann "
-            "also Inhalte zeigen, die nur du sehen darfst.",
+            "Requests go through your internet connection and, if enabled, "
+            "through your proxies. Rendered pages see the logins from your "
+            "browser profile — so a fetched page can show content that only "
+            "you are allowed to see.",
     },
     {
         "id": "leads",
-        "name": "Lead-Recherche",
+        "name": "Lead research",
         "level": LEVEL_READ,
         "description":
-            "Firmen samt Telefon, E-Mail, Adresse, Ansprechpartner, echter "
-            "Bewertung und bewertetem Zustand der Website suchen — dieselbe "
-            "Recherche wie auf der Leads-Seite.",
+            "Search for businesses with phone, email, address, contact person, "
+            "real rating and an assessment of their website — the same "
+            "research as on the Leads page.",
         "risk":
-            "Löst Abfragen bei Verzeichnissen wie local.ch, gelbeseiten.de oder "
-            "herold.at aus und öffnet anschliessend die Webseiten der gefundenen "
-            "Firmen. Zwischen den Abrufen liegt ein Mindestabstand; trotzdem "
-            "können zu viele Suchen hintereinander zu einer vorübergehenden "
-            "Sperre deiner IP führen.",
+            "Sends queries to directories such as local.ch, gelbeseiten.de or "
+            "herold.at and then opens the websites of the businesses found. "
+            "Requests are spaced by a minimum interval; even so, too many "
+            "searches in a row can get your IP temporarily blocked.",
     },
     {
         "id": "media",
-        "name": "Medien finden",
+        "name": "Find media",
         "level": LEVEL_READ,
         "description":
-            "Eine Seite nach Bildern, GIFs und Videos durchsuchen, Auflösung, "
-            "Laufzeit und Grösse messen und die abspielbare Adresse hinter einer "
-            "Videoseite ermitteln. Kann auch den Scan auf der Medien-Seite der "
-            "App starten und deren Trefferliste lesen. Es wird nichts gespeichert.",
+            "Scan a page for images, GIFs and videos, measure resolution, "
+            "duration and size, and find the playable URL behind a video page. "
+            "Can also start the scan on the app's Media page and read its "
+            "results list. Nothing is saved.",
         "risk":
-            "Ein Scan mit grosser Tiefe erzeugt viele Anfragen an die "
-            "Zielseite. Ob du deren Inhalte herunterladen darfst, entscheidet "
-            "die Rechtslage, nicht dieses Werkzeug.",
+            "A deep scan sends many requests to the target site. Whether you "
+            "may download its content is decided by the law, not by this tool.",
     },
     {
         "id": "download",
-        "name": "Dateien speichern",
+        "name": "Save files",
         "level": LEVEL_WRITE,
         "description":
-            "Gefundene Medien in den Zielordner der Medien-Seite herunterladen — "
-            "mit Zufallsnamen und ohne Dateien, die inhaltlich schon da sind — "
-            "und Leads als CSV oder JSON ablegen.",
+            "Download found media into the Media page's target folder — with "
+            "random names and skipping files whose content already exists — "
+            "and save leads as CSV or JSON.",
         "risk":
-            "Schreibt Dateien auf deine Festplatte. Ein Client kann damit viele "
-            "und grosse Dateien ablegen und deinen Speicher füllen. Geschrieben "
-            "wird ausschliesslich in den Zielordner, der auf der Medien-Seite "
-            "eingestellt ist.",
+            "Writes files to your disk. A client can use this to store many "
+            "large files and fill up your storage. Files are written only to "
+            "the target folder set on the Media page.",
     },
     {
         "id": "browser",
-        "name": "Browser steuern",
+        "name": "Control the browser",
         "level": LEVEL_ACT,
         "description":
-            "Tabs öffnen, auf das Laden warten, klicken, tippen, scrollen und "
-            "eigenes JavaScript in der Seite ausführen — auch in eingebetteten "
-            "Rahmen. Klicks kommen als echte Mausklicks an, wie von einem Menschen.",
+            "Open tabs, wait for loading, click, type, scroll and run custom "
+            "JavaScript in the page — also in embedded frames. Clicks arrive "
+            "as real mouse clicks, as if made by a human.",
         "risk":
-            "Das ist der weitreichendste Punkt. Der Browser trägt deine "
-            "Anmeldungen: was dort geklickt wird, geschieht in deinem Namen — "
-            "Bestellungen, Nachrichten, Kontoänderungen. Nur einschalten, "
-            "solange du zusiehst.",
+            "This is the most far-reaching permission. The browser carries your "
+            "logins: whatever is clicked there happens in your name — orders, "
+            "messages, account changes. Only enable it while you are watching.",
     },
     {
         "id": "proxies",
-        "name": "Proxys",
+        "name": "Proxies",
         "level": LEVEL_READ,
         "description":
-            "Zustand des Proxy-Pools abfragen und zum nächsten Proxy wechseln.",
+            "Query the state of the proxy pool and switch to the next proxy.",
         "risk":
-            "Gibt Adresse und Port deiner Proxys preis, dazu Benutzernamen. "
-            "Passwörter werden nie herausgegeben.",
+            "Reveals the address and port of your proxies, plus usernames. "
+            "Passwords are never disclosed.",
     },
     {
         "id": "app",
-        "name": "Protokoll lesen",
+        "name": "Read the log",
         "level": LEVEL_READ,
         "description":
-            "Das Laufprotokoll der App lesen — was gescannt, geladen, verworfen "
-            "wurde und woran etwas gescheitert ist. Damit kann ein Client Fehler "
-            "selbst nachvollziehen.",
+            "Read the app's run log — what was scanned, downloaded or discarded "
+            "and why something failed. This lets a client trace errors on its own.",
         "risk":
-            "Das Protokoll zeigt alles, was die App tut, auch aus Lead-Suche und "
-            "Browser. Adressen und Dateinamen stehen darin nur gekürzt, "
-            "Zugangsdaten nie.",
+            "The log shows everything the app does, including lead search and "
+            "browser. URLs and file names appear only shortened, credentials never.",
     },
 ]
 
@@ -159,14 +153,14 @@ TIEFE_MAX = 5
 
 
 def _warten():
-    return _int("So viele Sekunden auf das Ergebnis warten. Dauert es länger, "
-                "kommt eine job_id zurück — dann mit job_status nachfragen.",
+    return _int("Seconds to wait for the result. If it takes longer, a job_id "
+                "is returned — then poll with job_status.",
                 default=WARTEN_STANDARD, minimum=0, maximum=WARTEN_MAX)
 
 
 def _rahmen():
-    return _str("Nur für Inhalte in einem eingebetteten <iframe>: ein Teil der "
-                "Adresse dieses Rahmens, z. B. „youtube.com/embed“. Leer = Hauptseite.")
+    return _str("Only for content inside an embedded <iframe>: part of that "
+                "frame's URL, e.g. \"youtube.com/embed\". Empty = main page.")
 
 
 TOOLS = [
@@ -175,12 +169,12 @@ TOOLS = [
         "group": "read_web",
         "name": "render_page",
         "description":
-            "Ruft eine Adresse im eingebauten Chromium auf, wartet auf das "
-            "Ausführen von JavaScript und gibt den sichtbaren Text der Seite "
-            "zurück. Für Seiten, die ohne JavaScript leer bleiben.",
+            "Open a URL in the built-in Chromium, wait for JavaScript to run "
+            "and return the page's visible text. For pages that stay empty "
+            "without JavaScript.",
         "schema": _s(
-            url=_str("Vollständige Adresse, z. B. https://beispiel.ch/preise", req=True),
-            wait_ms=_int("Zusätzliche Wartezeit nach dem Laden in Millisekunden",
+            url=_str("Full URL, e.g. https://example.com/pricing", req=True),
+            wait_ms=_int("Additional wait time after loading, in milliseconds",
                          default=800, minimum=0, maximum=15000),
         ),
     },
@@ -188,11 +182,11 @@ TOOLS = [
         "group": "read_web",
         "name": "render_html",
         "description":
-            "Wie render_page, gibt aber das fertige HTML nach dem Ausführen von "
-            "JavaScript zurück statt nur den Text.",
+            "Like render_page, but return the final HTML after JavaScript has "
+            "run instead of just the text.",
         "schema": _s(
-            url=_str("Vollständige Adresse", req=True),
-            wait_ms=_int("Zusätzliche Wartezeit in Millisekunden",
+            url=_str("Full URL", req=True),
+            wait_ms=_int("Additional wait time in milliseconds",
                          default=800, minimum=0, maximum=15000),
         ),
     },
@@ -207,15 +201,15 @@ TOOLS = [
         "group": "leads",
         "name": "find_leads",
         "description":
-            "Sucht Unternehmen und liefert Name, Telefon, E-Mail, Adresse, "
-            "Webseite und — sofern auf der Quellseite belegt — die echte "
-            "Bewertung samt Anzahl und Quelle. Nicht belegte Bewertungen "
-            "bleiben leer statt geraten zu werden. Kann mehrere Minuten dauern.",
+            "Search for businesses and return name, phone, email, address, "
+            "website and — if documented on the source page — the real rating "
+            "with count and source. Undocumented ratings stay empty instead of "
+            "being guessed. Can take several minutes.",
         "schema": _s(
-            query=_str("Was gesucht wird, z. B. „Zahnarzt“ oder „Schreinerei“", req=True),
-            location=_str("Ort oder Region, z. B. „Zürich“", req=True),
-            country=_str("Länderkürzel: CH, DE oder AT", default="CH"),
-            limit=_int("Höchstzahl der Treffer", default=20, minimum=1, maximum=100),
+            query=_str("What to search for, e.g. \"Zahnarzt\" (dentist) or \"Schreinerei\" (carpentry)", req=True),
+            location=_str("City or region, e.g. \"Zürich\"", req=True),
+            country=_str("Country code: CH, DE or AT", default="CH"),
+            limit=_int("Maximum number of results", default=20, minimum=1, maximum=100),
             wait_seconds=_warten(),
         ),
     },
@@ -224,23 +218,23 @@ TOOLS = [
         "group": "media",
         "name": "scan_media",
         "description":
-            "Durchsucht eine Seite nach Bildern, GIFs und Videos. Liefert je "
-            "Treffer Adresse, Typ, Herkunft und — mit measure — Breite, Höhe, "
-            "Laufzeit und Dateigrösse. Treffer mit needs_resolve=true sind "
-            "Videoseiten (etwa eingebettete Player): dahinter steht HTML, die "
-            "Datei liefert resolve_video, laden kann download_urls sie direkt. "
-            "Adressen, hinter denen sich beim Messen eine Webseite statt einer "
-            "Datei zeigt (Anmeldeschranken), werden entfernt. Lädt nichts herunter.",
+            "Scan a page for images, GIFs and videos. Return URL, type and "
+            "origin for each result and — with measure — width, height, "
+            "duration and file size. Results with needs_resolve=true are video "
+            "pages (e.g. embedded players): they serve HTML; resolve_video "
+            "returns the file, and download_urls can download them directly. "
+            "URLs that turn out to be a web page instead of a file when "
+            "measured (login walls) are removed. Downloads nothing.",
         "schema": _s(
-            url=_str("Adresse der Seite", req=True),
-            depth=_int("1 = nur diese Seite, 2 = zusätzlich verlinkte Unterseiten",
+            url=_str("URL of the page", req=True),
+            depth=_int("1 = this page only, 2 = also linked subpages",
                        default=1, minimum=1, maximum=TIEFE_MAX),
-            kind=_str("Auf einen Typ einschränken: image, gif, video oder all",
+            kind=_str("Restrict to one type: image, gif, video or all",
                       default="all"),
-            render_js=_bool("Seite im Browser rendern (langsamer, findet aber "
-                            "Medien, die erst per JavaScript entstehen)", False),
-            measure=_bool("Auflösung, Laufzeit und Grösse messen "
-                          "(höchstens 150 Treffer)", True),
+            render_js=_bool("Render the page in the browser (slower, but finds "
+                            "media created by JavaScript)", False),
+            measure=_bool("Measure resolution, duration and size "
+                          "(at most 150 results)", True),
             wait_seconds=_warten(),
         ),
     },
@@ -248,13 +242,13 @@ TOOLS = [
         "group": "media",
         "name": "resolve_video",
         "description":
-            "Ermittelt die abspielbare Adresse (Datei oder HLS/DASH-Manifest) "
-            "hinter einer Videoseite — über yt-dlp, sonst indem die Seite im "
-            "Browser geöffnet und mitgelesen wird. Die Adresse gilt oft nur "
-            "wenige Stunden.",
+            "Find the playable URL (file or HLS/DASH manifest) behind a video "
+            "page — via yt-dlp, otherwise by opening the page in the browser "
+            "and capturing its traffic. The URL is often valid for only a few "
+            "hours.",
         "schema": _s(
-            url=_str("Adresse der Videoseite, z. B. ein needs_resolve-Treffer", req=True),
-            referer=_str("Seite, auf der das Video eingebettet war (Feld page aus scan_media)"),
+            url=_str("URL of the video page, e.g. a needs_resolve result", req=True),
+            referer=_str("Page the video was embedded in (field page from scan_media)"),
             wait_seconds=_warten(),
         ),
     },
@@ -262,12 +256,12 @@ TOOLS = [
         "group": "media",
         "name": "media_page_scan",
         "description":
-            "Startet den Scan auf der Medien-Seite der App — derselbe Weg wie "
-            "der Scannen-Knopf, mit den dort eingestellten Optionen (Tiefe, "
-            "JS-Rendering, Filter). Wartet, bis Scan und Messung fertig sind, "
-            "und liefert dann dasselbe wie media_page_items.",
+            "Start the scan on the app's Media page — the same as the Scan "
+            "button, with the options set there (depth, JS rendering, "
+            "filters). Wait until scan and measurement are finished, then "
+            "return the same as media_page_items.",
         "schema": _s(
-            url=_str("Adresse der Seite", req=True),
+            url=_str("URL of the page", req=True),
             wait_seconds=_warten(),
         ),
     },
@@ -275,12 +269,13 @@ TOOLS = [
         "group": "media",
         "name": "media_page_items",
         "description":
-            "Die Trefferliste der Medien-Seite, so wie die App sie gerade führt — "
-            "samt Messwerten, Haken und ob ein Scan oder eine Messung noch läuft.",
+            "Return the Media page's results list as the app currently holds "
+            "it — with measurements, checkmarks and whether a scan or "
+            "measurement is still running.",
         "schema": _s(
-            kind=_str("image, gif, video oder all", default="all"),
-            offset=_int("Ab diesem Treffer", default=0, minimum=0),
-            limit=_int("Höchstzahl", default=200, minimum=1, maximum=1000),
+            kind=_str("image, gif, video or all", default="all"),
+            offset=_int("Start at this result", default=0, minimum=0),
+            limit=_int("Maximum number", default=200, minimum=1, maximum=1000),
         ),
     },
     # ---- Herunterladen ------------------------------------------------
@@ -288,16 +283,15 @@ TOOLS = [
         "group": "download",
         "name": "download_media",
         "description":
-            "Scannt eine Seite und lädt deren Medien in den Zielordner der "
-            "Medien-Seite. Jede Datei bekommt einen Zufallsnamen; was inhaltlich "
-            "schon geladen wurde, wird übersprungen. Für eine gezielte Auswahl "
-            "download_urls nehmen.",
+            "Scan a page and download its media into the Media page's target "
+            "folder. Each file gets a random name; content that was already "
+            "downloaded is skipped. For a specific selection, use download_urls.",
         "schema": _s(
-            url=_str("Adresse der Seite", req=True),
-            kind=_str("image, gif, video oder all", default="all"),
-            depth=_int("1 = nur diese Seite, 2 = zusätzlich verlinkte Unterseiten",
+            url=_str("URL of the page", req=True),
+            kind=_str("image, gif, video or all", default="all"),
+            depth=_int("1 = this page only, 2 = also linked subpages",
                        default=1, minimum=1, maximum=TIEFE_MAX),
-            limit=_int("Höchstzahl der Dateien", default=25, minimum=1, maximum=200),
+            limit=_int("Maximum number of files", default=25, minimum=1, maximum=200),
             wait_seconds=_warten(),
         ),
     },
@@ -305,10 +299,10 @@ TOOLS = [
         "group": "download",
         "name": "download_urls",
         "description":
-            "Lädt genau die übergebenen Treffer in den Zielordner der Medien-Seite "
-            "— am besten die Einträge aus scan_media unverändert übergeben. "
-            "Videoseiten (needs_resolve) und Manifeste gehen über yt-dlp. "
-            "Zufallsnamen, doppelte Inhalte werden übersprungen.",
+            "Download exactly the given results into the Media page's target "
+            "folder — ideally pass the entries from scan_media unchanged. "
+            "Video pages (needs_resolve) and manifests go through yt-dlp. "
+            "Random file names; duplicate content is skipped.",
         "schema": {
             "type": "object",
             "properties": {
@@ -316,17 +310,17 @@ TOOLS = [
                     "type": "array",
                     "minItems": 1,
                     "maxItems": 500,
-                    "description": "Die Treffer. Nur url ist Pflicht.",
+                    "description": "The results. Only url is required.",
                     "items": {
                         "type": "object",
                         "properties": {
-                            "url": {"type": "string", "description": "Adresse"},
+                            "url": {"type": "string", "description": "URL"},
                             "type": {"type": "string",
-                                     "description": "image, gif oder video"},
+                                     "description": "image, gif or video"},
                             "page": {"type": "string",
-                                     "description": "Herkunftsseite, geht als Referer mit"},
+                                     "description": "Source page, sent as Referer"},
                             "needs_resolve": {"type": "boolean",
-                                              "description": "Videoseite statt Datei"},
+                                              "description": "Video page instead of a file"},
                         },
                         "required": ["url"],
                     },
@@ -340,11 +334,11 @@ TOOLS = [
         "group": "download",
         "name": "export_leads",
         "description":
-            "Schreibt die zuletzt gefundenen Leads als CSV oder JSON in den "
-            "Zielordner der Medien-Seite.",
+            "Write the most recently found leads as CSV or JSON to the Media "
+            "page's target folder.",
         "schema": _s(
-            format=_str("csv oder json", default="csv"),
-            filename=_str("Dateiname ohne Pfad; leer lässt automatisch benennen"),
+            format=_str("csv or json", default="csv"),
+            filename=_str("File name without path; leave empty for an automatic name"),
         ),
     },
     # ---- Browser steuern ----------------------------------------------
@@ -352,32 +346,31 @@ TOOLS = [
         "group": "browser",
         "name": "browser_open",
         "description":
-            "Öffnet eine Adresse im eingebauten Browser und wartet, bis sie "
-            "geladen ist.",
+            "Open a URL in the built-in browser and wait until it has loaded.",
         "schema": _s(
-            url=_str("Adresse", req=True),
-            new_tab=_bool("In einem neuen Tab statt im aktuellen öffnen", True),
-            wait=_bool("Auf das Ende des Ladens warten (höchstens 30 s)", True),
+            url=_str("URL", req=True),
+            new_tab=_bool("Open in a new tab instead of the current one", True),
+            wait=_bool("Wait until loading has finished (at most 30 s)", True),
         ),
     },
     {
         "group": "browser",
         "name": "browser_state",
         "description":
-            "Gibt die offenen Tabs zurück, dazu Adresse, Titel und Ladezustand "
-            "des aktiven Tabs, seine eingebetteten Rahmen sowie die Blocker-Zahlen.",
+            "Return the open tabs, plus URL, title and loading state of the "
+            "active tab, its embedded frames and the blocker counts.",
         "schema": _s(),
     },
     {
         "group": "browser",
         "name": "browser_wait",
         "description":
-            "Wartet, bis die aktive Seite fertig geladen ist und — falls "
-            "angegeben — ein Element auf den Selektor passt.",
+            "Wait until the active page has finished loading and — if given — "
+            "an element matches the selector.",
         "schema": _s(
-            selector=_str("CSS-Selektor, auf dessen Erscheinen gewartet wird"),
+            selector=_str("CSS selector to wait for"),
             frame=_rahmen(),
-            timeout_ms=_int("Höchstens so lange warten", default=15000,
+            timeout_ms=_int("Maximum time to wait", default=15000,
                             minimum=100, maximum=100000),
         ),
     },
@@ -385,26 +378,26 @@ TOOLS = [
         "group": "browser",
         "name": "browser_click",
         "description":
-            "Klickt das erste Element, auf das der CSS-Selektor passt — als "
-            "echter Mausklick an seiner Bildschirmposition, auch in eingebetteten "
-            "Rahmen. Der Browser-Reiter der App wird dafür nach vorn geholt.",
+            "Click the first element matching the CSS selector — as a real "
+            "mouse click at its screen position, also in embedded frames. "
+            "The app's Browser tab is brought to the front for this.",
         "schema": _s(
-            selector=_str("CSS-Selektor, z. B. button.accept oder #login", req=True),
+            selector=_str("CSS selector, e.g. button.accept or #login", req=True),
             frame=_rahmen(),
-            trusted=_bool("Echter Mausklick. Aus: nur element.click() per "
-                          "JavaScript — manche Seiten ignorieren das", True),
+            trusted=_bool("Real mouse click. Off: only element.click() via "
+                          "JavaScript — some sites ignore that", True),
         ),
     },
     {
         "group": "browser",
         "name": "browser_type",
         "description":
-            "Schreibt Text in ein Eingabefeld (auch in React- und Vue-Formularen "
-            "und in contenteditable) und schickt das Formular auf Wunsch ab.",
+            "Type text into an input field (also in React and Vue forms and "
+            "in contenteditable) and optionally submit the form.",
         "schema": _s(
-            selector=_str("CSS-Selektor des Eingabefelds", req=True),
-            text=_str("Der einzutragende Text", req=True),
-            submit=_bool("Danach absenden", False),
+            selector=_str("CSS selector of the input field", req=True),
+            text=_str("The text to enter", req=True),
+            submit=_bool("Submit afterwards", False),
             frame=_rahmen(),
         ),
     },
@@ -412,12 +405,12 @@ TOOLS = [
         "group": "browser",
         "name": "browser_scroll",
         "description":
-            "Scrollt die Seite: zu einem Element, nach oben, nach unten oder um "
-            "eine Anzahl Pixel. Nützlich für Seiten, die beim Scrollen nachladen.",
+            "Scroll the page: to an element, to the top, to the bottom or by a "
+            "number of pixels. Useful for pages that load more content on scroll.",
         "schema": _s(
-            selector=_str("Zu diesem Element scrollen"),
-            to=_str("top oder bottom"),
-            pixels=_int("Um so viele Pixel scrollen (negativ = nach oben)"),
+            selector=_str("Scroll to this element"),
+            to=_str("top or bottom"),
+            pixels=_int("Scroll by this many pixels (negative = up)"),
             frame=_rahmen(),
         ),
     },
@@ -425,10 +418,10 @@ TOOLS = [
         "group": "browser",
         "name": "browser_eval",
         "description":
-            "Führt JavaScript im Kontext der aktuellen Seite (oder eines Rahmens) "
-            "aus und gibt das Ergebnis zurück. Mächtig und entsprechend heikel.",
+            "Run JavaScript in the context of the current page (or a frame) "
+            "and return the result. Powerful and correspondingly sensitive.",
         "schema": _s(
-            script=_str("JavaScript-Ausdruck; der Rückgabewert wird geliefert", req=True),
+            script=_str("JavaScript expression; its return value is returned", req=True),
             frame=_rahmen(),
         ),
     },
@@ -437,13 +430,13 @@ TOOLS = [
         "group": "proxies",
         "name": "proxy_status",
         "description":
-            "Zustand des Proxy-Pools: Anzahl, Modus, aktiver Proxy, Fehlerzähler.",
+            "Return the state of the proxy pool: count, mode, active proxy, error counters.",
         "schema": _s(),
     },
     {
         "group": "proxies",
         "name": "proxy_rotate",
-        "description": "Wechselt zum nächsten Proxy im Pool.",
+        "description": "Switch to the next proxy in the pool.",
         "schema": _s(),
     },
     # ---- Protokoll ----------------------------------------------------
@@ -451,12 +444,12 @@ TOOLS = [
         "group": "app",
         "name": "read_log",
         "description":
-            "Die letzten Zeilen des Laufprotokolls der App. Adressen stehen "
-            "darin gekürzt als [URL …].",
+            "Return the last lines of the app's run log. URLs appear shortened "
+            "as [URL …].",
         "schema": _s(
-            lines=_int("So viele Zeilen vom Ende", default=200, minimum=1, maximum=2000),
-            contains=_str("Nur Zeilen, die diesen Text enthalten"),
-            level=_str("Nur diese Stufe: INFO, SUCCESS, WARNING oder ERROR"),
+            lines=_int("Number of lines from the end", default=200, minimum=1, maximum=2000),
+            contains=_str("Only lines containing this text"),
+            level=_str("Only this level: INFO, SUCCESS, WARNING or ERROR"),
         ),
     },
     # ---- Aufträge -----------------------------------------------------
@@ -464,19 +457,19 @@ TOOLS = [
         "group": JEDE_GRUPPE,
         "name": "job_status",
         "description":
-            "Stand eines Auftrags, der wegen seiner Dauer eine job_id "
-            "zurückgegeben hat. Wartet auf Wunsch, bis er fertig ist.",
+            "Return the status of a job that returned a job_id because it took "
+            "too long. Optionally wait until it is finished.",
         "schema": _s(
-            job_id=_str("Die job_id", req=True),
-            wait_seconds=_int("So lange auf das Ende warten", default=0,
+            job_id=_str("The job_id", req=True),
+            wait_seconds=_int("Seconds to wait for completion", default=0,
                               minimum=0, maximum=WARTEN_MAX),
         ),
     },
     {
         "group": JEDE_GRUPPE,
         "name": "job_cancel",
-        "description": "Bricht einen laufenden Auftrag ab.",
-        "schema": _s(job_id=_str("Die job_id", req=True)),
+        "description": "Cancel a running job.",
+        "schema": _s(job_id=_str("The job_id", req=True)),
     },
 ]
 

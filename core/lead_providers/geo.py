@@ -96,15 +96,15 @@ def ort_aufloesen(auftrag, ort, land=""):
         from .osm import KOPFZEILEN
         res = auftrag.scraper.get(url, timeout=15, headers=KOPFZEILEN)
         if res.status_code != 200:
-            auftrag.log(f"Ortsauflösung „{ort}“: HTTP {res.status_code}", "warning")
+            auftrag.log(f"Location lookup “{ort}”: HTTP {res.status_code}", "warning")
             return None
         treffer = res.json()
     except Exception as e:
-        auftrag.log(f"Ortsauflösung „{ort}“: {e}", "warning")
+        auftrag.log(f"Location lookup “{ort}”: {e}", "warning")
         return None
 
     if not treffer or "boundingbox" not in treffer[0]:
-        auftrag.log(f"Ortsauflösung: „{ort}“ nicht gefunden.", "warning")
+        auftrag.log(f"Location lookup: “{ort}” not found.", "warning")
         return None
     try:
         sued, nord, west, ost = (float(x) for x in treffer[0]["boundingbox"])

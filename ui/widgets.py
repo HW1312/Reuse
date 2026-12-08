@@ -321,8 +321,8 @@ class PowerDial(QAbstractButton):
         self.setCursor(QCursor(Qt.PointingHandCursor))
         self.setFixedSize(QSize(self.DURCHMESSER, self.DURCHMESSER))
         self._c = DARK
-        self._titel = "Aus"
-        self._unter = "Direktverbindung"
+        self._titel = "Off"
+        self._unter = "Direct connection"
         self._symbol = None
         # Farbe des Rings, wenn er an ist. „accent" ist der Normalfall; ein
         # Zwischenzustand („verbinde …") darf sich davon abheben.
@@ -603,7 +603,7 @@ class MetaRow(QWidget):
         text_col.addWidget(self.value_label)
         lay.addLayout(text_col, 1)
 
-        symbol, tipp, self._rueckruf = aktion or ("copy", "In Zwischenablage kopieren",
+        symbol, tipp, self._rueckruf = aktion or ("copy", "Copy to clipboard",
                                                   None)
         self._symbol = symbol
         self.knopf = IconButton(symbol, tipp, size=14)
@@ -915,7 +915,7 @@ class NachfrageDialog(RahmenlosMixin, QDialog):
         reihe = hbox(kopf, spacing=SP_2)
         reihe.addWidget(Label(titel, role="nachfrageTitel"))
         reihe.addStretch(1)
-        reihe.addWidget(IconButton("x", "Schliessen", on_click=self.reject))
+        reihe.addWidget(IconButton("x", "Close", on_click=self.reject))
         return kopf
 
     def _mittig_setzen(self, parent):
@@ -963,7 +963,7 @@ class NachfrageDialog(RahmenlosMixin, QDialog):
         super().done(ergebnis)
 
 
-def hinweis(parent, titel, text, detail="", schliessen="Verstanden", aktion=None,
+def hinweis(parent, titel, text, detail="", schliessen="Got it", aktion=None,
             ton="info"):
     """Auskunft mit einem Knopf — und auf Wunsch einem zweiten, der etwas tut.
 
@@ -989,7 +989,7 @@ def hinweis(parent, titel, text, detail="", schliessen="Verstanden", aktion=None
         aktion[1]()
 
 
-def frage_ja_nein(parent, titel, text, detail="", ja_text="Ja", nein_text="Abbrechen",
+def frage_ja_nein(parent, titel, text, detail="", ja_text="Yes", nein_text="Cancel",
                   standard_ja=True, ton="frage"):
     """Rückfrage mit zwei Möglichkeiten. Gibt True zurück, wenn „ja" gewählt wurde.
 
@@ -1005,8 +1005,8 @@ def frage_ja_nein(parent, titel, text, detail="", ja_text="Ja", nein_text="Abbre
     return ja
 
 
-def frage_mit_merken(parent, titel, text, detail="", ja_text="Ja",
-                     nein_text="Abbrechen", merk_text="Nicht mehr nachfragen",
+def frage_mit_merken(parent, titel, text, detail="", ja_text="Yes",
+                     nein_text="Cancel", merk_text="Don't ask again",
                      ton="frage"):
     """Rückfrage mit „nicht mehr nachfragen". Gibt (ja, nicht_mehr_fragen) zurück.
 

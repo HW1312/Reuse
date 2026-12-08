@@ -55,7 +55,7 @@ class HeroldProvider(de._VerzeichnisProvider):
     # Listen liegen unter /gelbe-seiten/{ort}/{branche}/, ein einzelner
     # Eintrag eine Ebene tiefer.
     detail_muster = re.compile(r"/gelbe-seiten/[^/]+/[^/]+/[^/]+/?$")
-    beschreibung = "Österreichisches Branchenverzeichnis mit Adresse, Telefon und Bewertung."
+    beschreibung = "Austrian business directory with address, phone and rating."
 
     def url(self, auftrag, seite):
         return self._pfad(slug(auftrag.ort), auftrag, seite)

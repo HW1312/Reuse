@@ -114,8 +114,8 @@ def set_excluded(hwnd, excluded):
         return True, ""
     code = ctypes.get_last_error()
     if code == 5:
-        return False, "Zugriff verweigert (Fenster laeuft erhoeht?)"
-    return False, f"WinAPI-Fehler {code}"
+        return False, "Access denied (window running elevated?)"
+    return False, f"WinAPI error {code}"
 
 
 def enumerate_windows():
@@ -148,7 +148,7 @@ class CaptureShield(QMainWindow):
         self.tracked = set()
 
         self.table = QTableWidget(0, 3)
-        self.table.setHorizontalHeaderLabels(["Fenster", "Prozess", "Status"])
+        self.table.setHorizontalHeaderLabels(["Window", "Process", "Status"])
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.table.setSelectionMode(QAbstractItemView.ExtendedSelection)
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
@@ -156,12 +156,12 @@ class CaptureShield(QMainWindow):
         self.table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeToContents)
         self.table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeToContents)
 
-        self.status = QLabel("Bereit")
+        self.status = QLabel("Ready")
         self.status.setWordWrap(True)
 
-        hide_button = QPushButton("Aus Capture ausschliessen")
-        show_button = QPushButton("Wieder sichtbar machen")
-        refresh_button = QPushButton("Aktualisieren")
+        hide_button = QPushButton("Exclude from capture")
+        show_button = QPushButton("Make visible again")
+        refresh_button = QPushButton("Refresh")
 
         hide_button.clicked.connect(lambda: self.apply_to_selection(True))
         show_button.clicked.connect(lambda: self.apply_to_selection(False))
@@ -199,7 +199,7 @@ class CaptureShield(QMainWindow):
             title_item.setData(Qt.UserRole, int(hwnd))
             self.table.setItem(row, 0, title_item)
             self.table.setItem(row, 1, QTableWidgetItem(process))
-            state = "geschuetzt" if is_excluded(hwnd) else "sichtbar"
+            state = "protected" if is_excluded(hwnd) else "visible"
             self.table.setItem(row, 2, QTableWidgetItem(state))
             if int(hwnd) in selected:
                 self.table.selectRow(row)
@@ -214,7 +214,7 @@ class CaptureShield(QMainWindow):
     def apply_to_selection(self, excluded):
         rows = self.selected_rows()
         if not rows:
-            self.status.setText("Kein Fenster ausgewaehlt.")
+            self.status.setText("No window selected.")
             return
         failures = []
         for row in rows:
@@ -233,8 +233,8 @@ class CaptureShield(QMainWindow):
         if failures:
             self.status.setText(" | ".join(failures))
         else:
-            action = "ausgeschlossen" if excluded else "freigegeben"
-            self.status.setText(f"{len(rows)} Fenster {action}.")
+            action = "excluded" if excluded else "released"
+            self.status.setText(f"{len(rows)} window(s) {action}.")
 
     def reapply_tracked(self):
         for hwnd in list(self.tracked):
@@ -247,7 +247,7 @@ class CaptureShield(QMainWindow):
 
 def main():
     if sys.platform != "win32":
-        print("Dieses Tool laeuft nur unter Windows.")
+        print("This tool only runs on Windows.")
         return 1
     app = QApplication(sys.argv)
     window = CaptureShield()

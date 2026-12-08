@@ -39,8 +39,8 @@ class SuchmaschinenProvider(Provider):
             if auftrag.stop or auftrag.sammler.voll():
                 break
             yield from self._eine_suche(auftrag, term, bilanz)
-        auftrag.log(f"{self.name}: {bilanz[0]} Firmenseiten übernommen, "
-                    f"{bilanz[1]} Listen- und Verzeichnisseiten übersprungen.", "info")
+        auftrag.log(f"{self.name}: {bilanz[0]} company pages added, "
+                    f"{bilanz[1]} list and directory pages skipped.", "info")
 
     def _begriffe(self, auftrag):
         kurz = auftrag.begriff
@@ -119,7 +119,7 @@ class DuckDuckGoProvider(SuchmaschinenProvider):
     laender = ("*",)
     rang = 90
     seiten = 3
-    beschreibung = "Web-Suche als Auffangnetz. Findet Firmenseiten ohne Verzeichniseintrag."
+    beschreibung = "Web search as a fallback. Finds company websites without a directory listing."
 
     ENDPUNKT = "https://html.duckduckgo.com/html/"
 
@@ -173,8 +173,8 @@ class MojeekProvider(SuchmaschinenProvider):
     # Abruf wäre bei jeder Suche umsonst. Deshalb aus, bis der Nutzer ihn mit
     # einer Proxy-Liste einschaltet.
     standard = False
-    beschreibung = ("Zweite Web-Suche mit eigenem Index — findet, was DuckDuckGo "
-                    "nicht zeigt. Verlangt meist eine Proxy-Liste.")
+    beschreibung = ("Second web search with its own index — finds what DuckDuckGo "
+                    "does not show. Usually requires a proxy list.")
 
     def start(self, term):
         self._term = term

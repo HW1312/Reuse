@@ -133,11 +133,11 @@ def time_ranges():
     """Zeitfenster für „Daten löschen"."""
     now = time.time()
     return [
-        ("Letzte Stunde", now - 3600),
-        ("Letzte 24 Stunden", now - 86400),
-        ("Letzte 7 Tage", now - 7 * 86400),
-        ("Letzte 4 Wochen", now - 28 * 86400),
-        ("Gesamte Zeit", None),
+        ("Last hour", now - 3600),
+        ("Last 24 hours", now - 86400),
+        ("Last 7 days", now - 7 * 86400),
+        ("Last 4 weeks", now - 28 * 86400),
+        ("All time", None),
     ]
 
 

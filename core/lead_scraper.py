@@ -123,9 +123,9 @@ def ist_sperre(res, nur_status=False):
     if res is None:
         return False, ""
     if res.status_code == 429:
-        return True, "429 — zu viele Anfragen"
+        return True, "429 — too many requests"
     if res.status_code == 403:
-        return True, "403 — Zugriff verweigert"
+        return True, "403 — access denied"
     if nur_status:
         return False, ""
     try:
@@ -136,11 +136,11 @@ def ist_sperre(res, nur_status=False):
 
     for marke in SPERR_MARKEN:
         if marke in kopf:
-            return True, f"Prüfseite ({marke})"
+            return True, f"verification page ({marke})"
     if laenge <= SPERRSEITE_MAX:
         for marke in SCHWACHE_MARKEN:
             if marke in kopf:
-                return True, f"Prüfseite ({marke})"
+                return True, f"verification page ({marke})"
     return False, ""
 
 
@@ -260,13 +260,13 @@ class BusinessLeadScraper:
                 # Der Hinweis auf Proxys gilt für Quellen, die wir wiederholt
                 # anfragen. Eine einzelne Firmen-Webseite lehnt uns einfach ab
                 # — dort wäre der Rat unpassend und würde nur verunsichern.
-                rat = (" Für dieses Portal empfiehlt sich eine Proxy-Liste "
-                       "(Reiter „Proxys“)." if basis in TAKT else "")
+                rat = (" A proxy list is recommended for this portal "
+                       "(“Proxies” tab)." if basis in TAKT else "")
                 self.log(f"{basis}: {grund}.{rat}", "warning")
             return True
         self.bremse.strafe(url, faktor=4.0, dauer=120.0)
-        self.log(f"{basis}: {grund} — einmal langsamer und über einen anderen "
-                 f"Ausgang erneut.", "warning")
+        self.log(f"{basis}: {grund} — retrying once, slower and via a different "
+                 f"exit.", "warning")
         return False
 
     def anfrage(self, methode, url, versuche=None, ohne_proxy=False, **kwargs):
@@ -288,9 +288,9 @@ class BusinessLeadScraper:
         letzter = None
         for versuch in range(versuche):
             if self.stop_requested:
-                raise SperrErkannt("abgebrochen")
+                raise SperrErkannt("cancelled")
             if self.bremse.warte(url, self._abbruch):
-                raise SperrErkannt("abgebrochen")
+                raise SperrErkannt("cancelled")
 
             # Der Proxy wird je Versuch neu gezogen: ein zweiter Anlauf über
             # denselben gerade abgewiesenen Ausgang wäre sinnlos.
@@ -311,7 +311,7 @@ class BusinessLeadScraper:
                 if versuch + 1 >= versuche:
                     raise
                 if self._warten(self._pause(versuch)):
-                    raise SperrErkannt("abgebrochen")
+                    raise SperrErkannt("cancelled")
                 continue
 
             if self.proxy_pool and proxy is not None:
@@ -324,18 +324,18 @@ class BusinessLeadScraper:
                 if self._sperre_melden(url, grund) or versuch + 1 >= versuche:
                     raise SperrErkannt(grund)
                 if self._warten(2.0 + random.random() * 2.0):
-                    raise SperrErkannt("abgebrochen")
+                    raise SperrErkannt("cancelled")
                 continue
 
             if res.status_code in RETRY_STATUS and versuch + 1 < versuche:
                 if self._warten(self._pause(versuch, res)):
-                    raise SperrErkannt("abgebrochen")
+                    raise SperrErkannt("cancelled")
                 continue
             return res
 
         if letzter is not None:
             raise letzter
-        raise requests.RequestException("kein Ergebnis")
+        raise requests.RequestException("no result")
 
     @staticmethod
     def _pause(versuch, res=None):
@@ -356,7 +356,7 @@ class BusinessLeadScraper:
     def stop(self):
         self.stop_requested = True
         self._abbruch.set()
-        self.log("Abbruch angefordert …", "warning")
+        self.log("Cancellation requested …", "warning")
 
     def close(self):
         with self._session_lock:
@@ -380,11 +380,11 @@ class BusinessLeadScraper:
         if country_code == "GLOBAL":
             country_name = ""
 
-        self.log(f"Starte Recherche: '{query}' in {location} ({country_name or 'weltweit'}) · max. {max_results}", "info")
+        self.log(f"Starting research: '{query}' in {location} ({country_name or 'worldwide'}) · max. {max_results}", "info")
         bekannt = set(bekannte_firmen or ())
         if bekannt:
-            self.log(f"{len(bekannt)} Kennungen aus früheren Durchgängen — bereits "
-                     f"gefundene Firmen werden übersprungen.", "info")
+            self.log(f"{len(bekannt)} identifiers from earlier runs — companies "
+                     f"already found will be skipped.", "info")
 
         # Der Import steht hier und nicht oben: die Provider importieren aus
         # diesem Modul (extract_phone, _ist_firmenwebseite …), und ein Ring auf
@@ -433,8 +433,8 @@ class BusinessLeadScraper:
         erlaubt = self.einstellungen.get("lead_providers") or ()
         quellen = lead_providers.fuer_land(country_code, erlaubt)
         if not quellen:
-            self.log("Keine Quelle für dieses Land aktiv — bitte in den "
-                     "Einstellungen unter „Leads“ prüfen.", "warning")
+            self.log("No source active for this country — please check "
+                     "Settings under “Leads”.", "warning")
             pool.shutdown(wait=False)
             return sammler.leads
 
@@ -448,8 +448,8 @@ class BusinessLeadScraper:
         finally:
             offen = sum(1 for f in auftraege if not f.done())
             if offen:
-                self.log(f"Alle Quellen durch — {offen} Webseiten werden noch "
-                         f"ausgelesen …", "info")
+                self.log(f"All sources done — {offen} websites are still "
+                         f"being read …", "info")
             pool.shutdown(wait=True)
 
         leads = sammler.leads
@@ -472,7 +472,7 @@ class BusinessLeadScraper:
             auftrag.sammler.aufnehmen(roh)
         neu = len(auftrag.sammler.leads) - vorher
         if neu:
-            self.log(f"{neu} zurückgestellte Treffer nachgereicht (ohne neue Abrufe).",
+            self.log(f"{neu} deferred results added (no new requests).",
                      "info")
         auftrag.reserve.clear()
 
@@ -482,19 +482,19 @@ class BusinessLeadScraper:
         Ohne sie merkt niemand, dass ein Provider stumm ins Leere lief oder
         die Anreicherung jede Firma doppelt geholt hat.
         """
-        teile = [f"Fertig — {len(leads)} Unternehmen"]
+        teile = [f"Done — {len(leads)} companies"]
         mit = lambda f: sum(1 for x in leads if (x.get(f) or "-") != "-")
-        teile.append(f"{mit('phone')} mit Telefon, {mit('email')} mit E-Mail")
+        teile.append(f"{mit('phone')} with phone, {mit('email')} with email")
         bewertet = sum(1 for x in leads if x.get("rating") is not None)
         if bewertet:
-            teile.append(f"{bewertet} mit Bewertung")
+            teile.append(f"{bewertet} with rating")
         if sammler.uebersprungen_bekannt:
-            teile.append(f"{sammler.uebersprungen_bekannt} bereits bekannte übersprungen")
-        teile.append(f"{self.abrufe} Abrufe")
+            teile.append(f"{sammler.uebersprungen_bekannt} already known skipped")
+        teile.append(f"{self.abrufe} requests")
         if self.lead_cache is not None and self.lead_cache.treffer:
-            teile.append(f"{self.lead_cache.treffer} aus dem Zwischenspeicher")
+            teile.append(f"{self.lead_cache.treffer} from cache")
         if self._sperren:
-            teile.append(f"{sum(a for a, _ in self._sperren.values())} Abweisungen")
+            teile.append(f"{sum(a for a, _ in self._sperren.values())} rejections")
         return " · ".join(teile) + "."
 
     def _anreichern(self, lead, melde):
@@ -546,12 +546,12 @@ class BusinessLeadScraper:
                     continue
                 auftrag.sammler.aufnehmen(roh)
         except SperrErkannt as e:
-            self.log(f"{provider.name} weist uns ab ({e}) — für diesen Durchgang "
-                     f"übersprungen.", "warning")
+            self.log(f"{provider.name} is rejecting us ({e}) — skipped for "
+                     f"this run.", "warning")
         except Exception as e:
             self.log(f"{provider.name}: {e}", "warning")
 
         neu = len(auftrag.sammler.leads) - vorher
         dauer = time.monotonic() - start
-        self.log(f"{provider.name}: {neu} neue Firmen in {dauer:.1f} s",
+        self.log(f"{provider.name}: {neu} new companies in {dauer:.1f} s",
                  "info" if neu else "warning")

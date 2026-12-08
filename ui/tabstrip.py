@@ -23,7 +23,7 @@ class TabCloseButton(IconButton):
     """
 
     def __init__(self, parent=None):
-        super().__init__("x", "Tab schliessen", parent=parent, size=13)
+        super().__init__("x", "Close tab", parent=parent, size=13)
         self.setObjectName("tabClose")
         self.setFixedSize(QSize(20, 20))
         self._refresh_icon()
@@ -115,7 +115,7 @@ class ChromeTabs(QWidget):
         self.bar.tabMoved.connect(self._on_tab_moved)
         strip_layout.addWidget(self.bar, 0, Qt.AlignBottom)
 
-        self.btn_new = GhostIconButton("plus", "Neuer Tab  (Strg+T)", size=14,
+        self.btn_new = GhostIconButton("plus", "New tab  (Ctrl+T)", size=14,
                                        on_click=self.newTabRequested.emit)
         self.btn_new.setObjectName("newTabButton")
         strip_layout.addWidget(self.btn_new, 0, Qt.AlignVCenter)
@@ -126,11 +126,11 @@ class ChromeTabs(QWidget):
         # dorthin, wo sie ohne Systemrahmen immer sitzen. Sie hängen oben an,
         # nicht in der Mitte: die Leiste ist knapp, und Fensterknöpfe sitzen
         # unter Windows nun mal in der obersten Ecke.
-        self.btn_min = GhostIconButton("minus", "Minimieren", size=14,
+        self.btn_min = GhostIconButton("minus", "Minimize", size=14,
                                        on_click=lambda: self._fenster().showMinimized())
-        self.btn_max = GhostIconButton("maximize", "Vollbild", size=14,
+        self.btn_max = GhostIconButton("maximize", "Maximize", size=14,
                                        on_click=self._vollbild_umschalten)
-        self.btn_close = WindowCloseButton("x", "Schliessen  (Alt+F4)", size=14,
+        self.btn_close = WindowCloseButton("x", "Close  (Alt+F4)", size=14,
                                            on_click=lambda: self._fenster().close())
         knoepfe = QWidget()
         kl = hbox(knoepfe, margins=(0, 2, 0, 0), spacing=SP_1)
@@ -170,7 +170,7 @@ class ChromeTabs(QWidget):
         """Symbol des Vollbild-Knopfs dem Fensterzustand nachziehen —
         auch Win+Pfeil und Andocken am Rand maximieren das Fenster."""
         self.btn_max.set_icon_name("restore" if maximiert else "maximize")
-        self.btn_max.setToolTip("Verkleinern" if maximiert else "Vollbild")
+        self.btn_max.setToolTip("Restore" if maximiert else "Maximize")
 
     # -- QTabWidget-kompatible API ---------------------------------------
 

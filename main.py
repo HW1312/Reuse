@@ -116,9 +116,9 @@ def _report_start_failure(exc):
         from PySide6.QtWidgets import QApplication, QMessageBox
         app = QApplication.instance() or QApplication([])       # noqa: F841
         box = QMessageBox(QMessageBox.Critical, "Reuse",
-                          "Das Programm konnte nicht gestartet werden.")
+                          "The program could not be started.")
         if log is not None:
-            box.setInformativeText(f"Einzelheiten stehen in:\n{log}")
+            box.setInformativeText(f"Details can be found in:\n{log}")
         box.setDetailedText(text)
         box.exec()
     except Exception:

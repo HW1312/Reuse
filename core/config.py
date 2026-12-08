@@ -214,5 +214,5 @@ def save_settings(settings):
             json.dump(settings, f, indent=4, ensure_ascii=False)
         return True
     except Exception as e:
-        print(f"Fehler beim Speichern der Konfiguration: {e}")
+        print(f"Error saving configuration: {e}")
         return False

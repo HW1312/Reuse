@@ -27,10 +27,10 @@ SCHEMES = ("http", "https", "socks4", "socks5", "socks5h")
 
 # Reihenfolge der Rotation
 ROTATION_MODES = {
-    "off": "Aus — direkte Verbindung",
-    "sticky": "Fest — immer der erste funktionierende Proxy",
-    "round": "Rotierend — der Reihe nach",
-    "random": "Zufällig — bei jeder Anfrage",
+    "off": "Off — direct connection",
+    "sticky": "Sticky — always the first working proxy",
+    "round": "Rotating — in order",
+    "random": "Random — on every request",
 }
 
 DEFAULT_CHECK_URL = "https://api.ipify.org?format=json"
@@ -233,24 +233,24 @@ def _short_error(exc):
 
     # Reihenfolge zählt: spezifische Fälle vor den allgemeinen.
     if "missing dependencies for socks" in low:
-        return "SOCKS-Unterstützung fehlt (pip install PySocks)"
+        return "SOCKS support missing (pip install PySocks)"
     if "407" in text or "proxyauthenticationrequired" in low:
-        return "407 — Anmeldung am Proxy fehlgeschlagen"
+        return "407 — proxy authentication failed"
     if "tunnel connection failed" in low:
-        return "Tunnel abgelehnt (Zugangsdaten oder Zugriff?)"
+        return "Tunnel rejected (credentials or access?)"
     if "10061" in text or "connection refused" in low or "actively refused" in low:
-        return "Verbindung abgelehnt — niemand hört auf dem Port"
+        return "Connection refused — nothing is listening on the port"
     if "timed out" in low or "timeout" in low:
-        return "Zeitüberschreitung"
+        return "Timed out"
     if "getaddrinfo" in low or "name or service not known" in low \
             or "failed to resolve" in low or "11001" in text:
-        return "Host nicht auflösbar"
+        return "Host could not be resolved"
     if "certificate" in low or "sslerror" in low:
-        return "TLS-/Zertifikatsfehler"
+        return "TLS/certificate error"
     if "socks" in low and "unreachable" in low:
-        return "SOCKS-Ziel nicht erreichbar"
+        return "SOCKS target unreachable"
     if "remote end closed" in low or "connection reset" in low:
-        return "Verbindung vom Proxy getrennt"
+        return "Connection closed by proxy"
 
     # Nur die Ursache in Klammern zeigen, nicht den ganzen Pool-Sermon.
     m = re.search(r"Caused by [A-Za-z]+\((?:'|\")?(.*?)(?:'|\")?\)\)?$", text)
@@ -333,7 +333,7 @@ class ProxyPool:
             proxy.failures += 1
             if proxy.failures >= 3:
                 proxy.status = "fail"
-                proxy.error = proxy.error or "Mehrfach fehlgeschlagen"
+                proxy.error = proxy.error or "Failed repeatedly"
 
     def report_success(self, proxy):
         if proxy is None:

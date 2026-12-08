@@ -29,23 +29,23 @@ def _alter_text(zeit):
         return ""
     sekunden = max(0, int(time.time() - zeit))
     if sekunden < 90:
-        return "gerade eben"
-    for grenze, teiler, name in ((3600, 60, "Minute"), (86400, 3600, "Stunde"),
-                                 (30 * 86400, 86400, "Tag")):
+        return "just now"
+    for grenze, teiler, name in ((3600, 60, "minute"), (86400, 3600, "hour"),
+                                 (30 * 86400, 86400, "day")):
         if sekunden < grenze:
             wert = sekunden // teiler
-            return f"vor {wert} {name}{'n' if wert != 1 else ''}"
-    return f"vor {sekunden // 86400} Tagen"
+            return f"{wert} {name}{'s' if wert != 1 else ''} ago"
+    return f"{sekunden // 86400} days ago"
 
 
 class TempoWahl(QWidget):
     """Eine Stufe als anklickbare Zeile: Name, Erklärung, erwartetes Tempo."""
 
     ERKLAERUNG = {
-        "langsam": "nebenher — Videoanrufe und Streaming bleiben flüssig",
-        "mittel": "spürbar, aber die Leitung bleibt benutzbar",
-        "schnell": "der Grossteil der Leitung, etwas bleibt übrig",
-        "voll": "alles, was durchgeht — kann anderes im Netz ausbremsen",
+        "langsam": "in the background — video calls and streaming stay smooth",
+        "mittel": "noticeable, but the connection stays usable",
+        "schnell": "most of the connection, a little stays free",
+        "voll": "everything it can get — may slow down other traffic",
     }
 
     def __init__(self, stufe, bandbreite, parent=None):
@@ -66,7 +66,7 @@ class TempoWahl(QWidget):
 
     def aktualisieren(self, bandbreite):
         grenze = tempo.tempo_fuer(self.stufe, bandbreite)
-        self.lbl_tempo.setText(tempo.lesbar(grenze) if grenze else "ohne Grenze")
+        self.lbl_tempo.setText(tempo.lesbar(grenze) if grenze else "no limit")
 
 
 class DownloadDialog(RahmenlosMixin, QDialog):
@@ -80,7 +80,7 @@ class DownloadDialog(RahmenlosMixin, QDialog):
         super().__init__(parent, Qt.Dialog | Qt.FramelessWindowHint)
         self.ctx = ctx
         self.setObjectName("downloadDialog")
-        self.setWindowTitle("Herunterladen")
+        self.setWindowTitle("Download")
         self.setModal(True)
 
         stufe = ctx.settings.get("download_tempo", "voll")
@@ -91,12 +91,12 @@ class DownloadDialog(RahmenlosMixin, QDialog):
         wurzel.addWidget(self._kopf())
 
         wurzel.addWidget(Label(
-            f"{anzahl} Datei{'en' if anzahl != 1 else ''} herunterladen",
+            f"Download {anzahl} file{'s' if anzahl != 1 else ''}",
             role="cardTitle"))
-        wurzel.addWidget(Label(f"Zielordner: {ziel}", role="hint", wrap=True))
+        wurzel.addWidget(Label(f"Destination folder: {ziel}", role="hint", wrap=True))
         wurzel.addWidget(divider())
 
-        wurzel.addWidget(Label("Tempo", role="metaKey"))
+        wurzel.addWidget(Label("Speed", role="metaKey"))
         self._wahlen = []
         for name in tempo.STUFEN_REIHE:
             zeile = TempoWahl(name, self._bandbreite, self)
@@ -107,7 +107,7 @@ class DownloadDialog(RahmenlosMixin, QDialog):
         grundlage = hbox(spacing=SP_2)
         self.lbl_grundlage = Label("", role="hint", wrap=True)
         grundlage.addWidget(self.lbl_grundlage, 1)
-        self.btn_messen = Button("Neu messen", "activity", variant="ghost",
+        self.btn_messen = Button("Measure again", "activity", variant="ghost",
                                  on_click=self._messen)
         grundlage.addWidget(self.btn_messen, 0, Qt.AlignTop)
         wurzel.addLayout(grundlage)
@@ -115,8 +115,8 @@ class DownloadDialog(RahmenlosMixin, QDialog):
 
         fuss = hbox(spacing=SP_2)
         fuss.addStretch(1)
-        fuss.addWidget(Button("Abbrechen", on_click=self.reject))
-        self.btn_start = Button("Herunterladen", "download", variant="primary",
+        fuss.addWidget(Button("Cancel", on_click=self.reject))
+        self.btn_start = Button("Download", "download", variant="primary",
                                 on_click=self.accept)
         fuss.addWidget(self.btn_start)
         wurzel.addLayout(fuss)
@@ -137,9 +137,9 @@ class DownloadDialog(RahmenlosMixin, QDialog):
     def _kopf(self):
         kopf = Griffleiste("downloadHeader", vollbild=False, parent=self)
         reihe = hbox(kopf, spacing=SP_2)
-        reihe.addWidget(Label("Herunterladen", role="cardTitle"))
+        reihe.addWidget(Label("Download", role="cardTitle"))
         reihe.addStretch(1)
-        reihe.addWidget(IconButton("x", "Abbrechen", on_click=self.reject))
+        reihe.addWidget(IconButton("x", "Cancel", on_click=self.reject))
         return kopf
 
     # -- Bandbreite ----------------------------------------------------
@@ -147,27 +147,27 @@ class DownloadDialog(RahmenlosMixin, QDialog):
     def _grundlage_zeigen(self):
         if not self._bandbreite:
             self.lbl_grundlage.setText(
-                "Die Bandbreite ist noch nicht gemessen — die Stufen greifen "
-                "solange auf feste Werte zurück.")
+                "Bandwidth hasn't been measured yet — until then the levels "
+                "use fixed values.")
             return
         alter = _alter_text(self.ctx.settings.get("bandbreite_zeit", 0))
         self.lbl_grundlage.setText(
-            f"Grundlage: gemessene {tempo.lesbar_beide(self._bandbreite)}"
+            f"Based on measured {tempo.lesbar_beide(self._bandbreite)}"
             + (f" ({alter})" if alter else "")
-            + ". Die Stufen sind Anteile davon.")
+            + ". The levels are fractions of it.")
 
     def _messen(self):
         if not self.ctx.bandbreite_messen():
             return
         self.btn_messen.setEnabled(False)
-        self.lbl_grundlage.setText("Wird gemessen — ein paar Sekunden, und der "
-                                   "Test zieht dabei selbst Bandbreite.")
+        self.lbl_grundlage.setText("Measuring — takes a few seconds, and the "
+                                   "test itself uses bandwidth.")
 
     def _gemessen(self, wert):
         self.btn_messen.setEnabled(True)
         if not wert:
             self.lbl_grundlage.setText(
-                "Die Messung kam nicht zustande. Solange gelten die festen Werte.")
+                "The measurement failed. Fixed values apply for now.")
             return
         self._bandbreite = float(wert)
         for zeile in self._wahlen:

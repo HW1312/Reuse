@@ -99,8 +99,8 @@ class _VerzeichnisProvider(Provider):
             if soup is None and seite == 1 and not ausweich:
                 ziel = self.url_ausweich(auftrag, 1)
                 if ziel:
-                    auftrag.log(f"{self.name}: kennt „{auftrag.ort}“ nicht direkt — "
-                                f"weiche auf die übergeordnete Region aus.", "info")
+                    auftrag.log(f"{self.name}: does not know “{auftrag.ort}” directly — "
+                                f"falling back to the parent region.", "info")
                     ausweich = True
                     soup = auftrag.suppe(ziel, timeout=self.timeout)
             if soup is None:
@@ -132,7 +132,7 @@ class GelbeSeitenProvider(_VerzeichnisProvider):
     seiten = 3
     basis_url = "https://www.gelbeseiten.de"
     detail_muster = re.compile(r"/gsbiz/|/branchenbuch/")
-    beschreibung = "Das grösste deutsche Branchenverzeichnis, mit Bewertungen."
+    beschreibung = "The largest German business directory, with ratings."
 
     def bewertung(self, card):
         # gelbeseiten hat einen eigenen Bewertungsblock — eigener Leser.
@@ -161,7 +161,7 @@ class DasOertlicheProvider(_VerzeichnisProvider):
     seiten = 3
     basis_url = "https://www.dasoertliche.de"
     detail_muster = re.compile(r"/Themen/|/\?form_name=detail")
-    beschreibung = "Deutsches Telefon- und Branchenbuch. Ergänzt Einträge ohne Werbeeintrag."
+    beschreibung = "German phone and business directory. Adds entries without a paid listing."
 
     def url(self, auftrag, seite):
         pfad = (f"{self.basis_url}/Controller?form_name=search_nat"
@@ -185,7 +185,7 @@ class DasTelefonbuchProvider(_VerzeichnisProvider):
     seiten = 3
     basis_url = "https://www.dastelefonbuch.de"
     detail_muster = re.compile(r"/Detail/|/Firma/")
-    beschreibung = "Deutsches Telefonbuch. Liefert oft die Homepage mit — reagiert empfindlich auf Tempo."
+    beschreibung = "German phone book. Often includes the homepage — sensitive to request speed."
 
     def url(self, auftrag, seite):
         pfad = (f"{self.basis_url}/Suche/{quote_plus(auftrag.begriff)}"
@@ -202,7 +202,7 @@ class Elf1880Provider(_VerzeichnisProvider):
     seiten = 3
     basis_url = "https://www.11880.com"
     detail_muster = re.compile(r"/branchenbuch/")
-    beschreibung = "Deutsches Branchenverzeichnis mit Bewertungen."
+    beschreibung = "German business directory with ratings."
 
     def url(self, auftrag, seite):
         pfad = (f"{self.basis_url}/suche/{slug(auftrag.begriff)}"

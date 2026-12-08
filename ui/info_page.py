@@ -8,13 +8,15 @@ Die Liste der Seiten kommt aus `core/supported_sites.py` — dort steht auch,
 warum sie eine gepflegte Auskunft ist und keine Weiche im Code.
 """
 
+import threading
+
 from PySide6.QtCore import Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QCursor, QDesktopServices, QGuiApplication
 from PySide6.QtWidgets import (QFrame, QGridLayout, QLabel, QLineEdit,
                                QScrollArea, QTabWidget, QWidget)
 
 from core.supported_sites import alphabetisch, kennzahlen, suchen
-from core.version import APP_NAME, APP_VERSION
+from core.version import APP_NAME, APP_VERSION, RELEASES_URL, neueste_version
 
 from . import icons
 from .theme import SP_1, SP_2, SP_3, SP_4, SP_5
@@ -31,19 +33,19 @@ from .widgets import (Badge, Button, Card, EmptyState, IconButton, Label,
 SOCIALS = (
     {"symbol": "github", "name": "GitHub", "benutzer": "HW1312",
      "url": "https://github.com/HW1312",
-     "zweck": "Quelltext, Fehlermeldungen und neue Fassungen."},
+     "zweck": "Source code, bug reports and new versions."},
     {"symbol": "discord", "name": "Discord", "benutzer": "sweaty5406",
      "url": "",
-     "zweck": "Fragen, Ideen und Hilfe von anderen."},
+     "zweck": "Questions, ideas and help from others."},
 )
 
 # So viele Marken stehen nebeneinander. Zwei, damit sie gross sein dürfen: ein
 # Markenzeichen, das man erst suchen muss, ist keines.
 SOCIALS_JE_REIHE = 2
 
-NSFW_HINWEIS = ("Seiten mit nicht jugendfreiem Inhalt sind ausgeblendet. "
-                "Der Schalter merkt sich nichts — beim nächsten Öffnen sind "
-                "sie wieder aus.")
+NSFW_HINWEIS = ("Sites with adult content are hidden. "
+                "The switch isn't remembered — next time you open this, "
+                "they are hidden again.")
 
 
 class MarkenSymbol(QLabel):
@@ -118,11 +120,11 @@ class SocialKachel(QWidget):
         # Zeichen, das nichts tut, wäre die dritte Möglichkeit — und die
         # schlechteste: es sieht anklickbar aus, weil es anklickbar aussieht.
         if eintrag["url"]:
-            tipp = f"{eintrag['url']} öffnen"
+            tipp = f"Open {eintrag['url']}"
             tat = lambda: QDesktopServices.openUrl(QUrl(eintrag["url"]))
         else:
-            tipp = (f"{eintrag['benutzer']} kopieren — {eintrag['name']} hat zu "
-                    "einem Namen keine Profilseite")
+            tipp = (f"Copy {eintrag['benutzer']} — {eintrag['name']} has no "
+                    "profile page for a name")
             tat = self._kopieren
         self.symbol = MarkenSymbol(eintrag["symbol"], tipp, tat)
         spalte.addWidget(self.symbol, 0, Qt.AlignHCenter)
@@ -147,7 +149,7 @@ class SocialKachel(QWidget):
         self.lbl_benutzer = Label(self._benutzer, role="metaValue")
         self.lbl_benutzer.setTextInteractionFlags(Qt.TextSelectableByMouse)
         zeile.addWidget(self.lbl_benutzer)
-        self.btn_kopieren = IconButton("copy", f"{eintrag['name']}-Name kopieren",
+        self.btn_kopieren = IconButton("copy", f"Copy {eintrag['name']} name",
                                        size=14, on_click=self._kopieren)
         zeile.addWidget(self.btn_kopieren)
         zeile.addStretch(1)
@@ -195,7 +197,7 @@ class SeitenZeile(QFrame):
 
         root.addWidget(Badge(seite.medien, "neutral"), 0, Qt.AlignVCenter)
         self.btn_open = Button("", "external", variant="icon", icon_size=14,
-                               tooltip=f"{seite.domain} im eingebauten Browser öffnen",
+                               tooltip=f"Open {seite.domain} in the built-in browser",
                                on_click=self._oeffnen)
         root.addWidget(self.btn_open, 0, Qt.AlignVCenter)
 
@@ -205,6 +207,9 @@ class SeitenZeile(QFrame):
 
 class InfoPage(QWidget):
     """Drei Reiter: Socials, unterstützte Seiten, Aktualisierungen."""
+
+    # Ergebnis der Update-Prüfung aus dem Hintergrundfaden.
+    update_ergebnis = Signal(object)
 
     def __init__(self, ctx, parent=None):
         super().__init__(parent)
@@ -225,8 +230,8 @@ class InfoPage(QWidget):
         self.tabs.setObjectName("textTabPane")
         self.tabs.tabBar().setObjectName("textTabs")
         self.tabs.addTab(self._tab_socials(), "Socials")
-        self.tabs.addTab(self._tab_seiten(), "Unterstützte Seiten")
-        self.tabs.addTab(self._tab_updates(), "Aktualisierungen")
+        self.tabs.addTab(self._tab_seiten(), "Supported sites")
+        self.tabs.addTab(self._tab_updates(), "Updates")
         root.addWidget(self.tabs, 1)
 
         self._liste_aufbauen()
@@ -244,7 +249,7 @@ class InfoPage(QWidget):
         for i, eintrag in enumerate(SOCIALS):
             kachel = SocialKachel(eintrag)
             kachel.kopiert.connect(
-                lambda _t, n=eintrag["name"]: self.ctx.toast(f"{n}-Name kopiert", "success"))
+                lambda _t, n=eintrag["name"]: self.ctx.toast(f"{n} name copied", "success"))
             raster.addWidget(kachel, i // SOCIALS_JE_REIHE, i % SOCIALS_JE_REIHE)
         # Jede Spalte gleich breit, auch wenn die letzte Reihe halb leer ist:
         # sonst rutschte eine einzelne Kachel in die Mitte und stünde nicht
@@ -264,18 +269,18 @@ class InfoPage(QWidget):
 
         werkzeuge = hbox(spacing=SP_2)
         self.txt_suche = QLineEdit()
-        self.txt_suche.setPlaceholderText("Seite suchen — Name oder Adresse …")
+        self.txt_suche.setPlaceholderText("Search sites — name or address …")
         self.txt_suche.setClearButtonEnabled(True)
         self.txt_suche.textChanged.connect(self._on_suche)
         werkzeuge.addWidget(self.txt_suche, 1)
 
         self.sw_nsfw = Switch(self._nsfw_zeigen,
-                              tooltip="Seiten mit nicht jugendfreiem Inhalt zeigen")
+                              tooltip="Show sites with adult content")
         self.sw_nsfw.toggled.connect(self._on_nsfw)
         werkzeuge.addWidget(self.sw_nsfw)
-        werkzeuge.addWidget(Label("NSFW zeigen", role="hint"))
+        werkzeuge.addWidget(Label("Show NSFW", role="hint"))
 
-        self.badge_anzahl = Badge("0 Seiten", "neutral")
+        self.badge_anzahl = Badge("0 sites", "neutral")
         werkzeuge.addWidget(self.badge_anzahl)
         lay.addLayout(werkzeuge)
 
@@ -283,10 +288,10 @@ class InfoPage(QWidget):
         lay.addWidget(self.lbl_hinweis)
 
         lay.addWidget(Label(
-            "Der Scraper arbeitet ohne Weichen für einzelne Seiten — er liest "
-            "Bild- und Videoadressen aus dem HTML und aus eingebettetem JSON. "
-            "Vieles ausserhalb dieser Liste funktioniert deshalb ebenfalls; "
-            "hier steht, was nachgesehen wurde.", role="hint", wrap=True))
+            "The scraper has no special cases for individual sites — it reads "
+            "image and video addresses from the HTML and from embedded JSON. "
+            "So much outside this list works as well; "
+            "listed here is what has been checked.", role="hint", wrap=True))
 
         rollbereich = QScrollArea()
         rollbereich.setWidgetResizable(True)
@@ -326,14 +331,14 @@ class InfoPage(QWidget):
         treffer = suchen(self._suchtext, self._nsfw_zeigen)
 
         zahlen = kennzahlen()
-        self.badge_anzahl.setText(f"{len(treffer)} von {zahlen['gesamt']}")
+        self.badge_anzahl.setText(f"{len(treffer)} of {zahlen['gesamt']}")
         self.lbl_hinweis.setText("" if self._nsfw_zeigen else NSFW_HINWEIS)
 
         if not treffer:
-            leer = EmptyState("search", "Nichts gefunden",
-                              "Diese Seite steht nicht auf der Liste. Ein Versuch "
-                              "lohnt trotzdem — der Scraper ist nicht auf einzelne "
-                              "Seiten zugeschnitten.")
+            leer = EmptyState("search", "Nothing found",
+                              "This site isn't on the list. It's still worth "
+                              "a try — the scraper isn't tailored to individual "
+                              "sites.")
             self._liste.addWidget(leer)
             self._liste.addStretch(1)
             return
@@ -357,41 +362,66 @@ class InfoPage(QWidget):
         seite = QWidget()
         lay = vbox(seite, margins=(0, SP_4, 0, 0), spacing=SP_3)
 
-        karte = Card("Fassung", padding=SP_4, spacing=SP_3)
+        karte = Card("Version", padding=SP_4, spacing=SP_3)
         karte.add_action(Badge(f"v{APP_VERSION}", "accent"))
         karte.add(Label(f"{APP_NAME} {APP_VERSION}", role="cardTitle"))
-        self.lbl_update = Label("Noch nicht nach Aktualisierungen gesucht.",
+        self.lbl_update = Label("Not checked for updates yet.",
                                 role="hint", wrap=True)
         karte.add(self.lbl_update)
 
         knoepfe = hbox(spacing=SP_2)
-        self.btn_update = Button("Nach Aktualisierungen suchen", "refresh",
+        self.btn_update = Button("Check for updates", "refresh",
                                  variant="primary", on_click=self._update_suchen)
         knoepfe.addWidget(self.btn_update)
-        # Der einzige Weg zur Diagnose-Seite. Sie hat bewusst keinen Platz in
-        # der Seitenleiste — gesucht wird sie erst, wenn etwas klemmt.
-        knoepfe.addWidget(Button("Diagnose öffnen", "activity",
-                                 on_click=lambda: self.ctx.switch_page("diagnose")))
+        # Erst sichtbar, wenn es eine neuere Fassung gibt.
+        self.btn_release = Button("Open download page", "external",
+                                  on_click=self._release_oeffnen)
+        self.btn_release.hide()
+        knoepfe.addWidget(self.btn_release)
         knoepfe.addStretch(1)
         karte.add_layout(knoepfe)
         lay.addWidget(karte)
 
         hinweis = Card(padding=SP_4, spacing=SP_2)
         hinweis.add(Label(
-            "Die Prüfung ist noch nicht angebunden. Sobald eine Quelle für "
-            "neue Fassungen feststeht, meldet sich der Knopf hier — bis dahin "
-            "sagt er offen, dass er nichts abfragen kann, statt eine Prüfung "
-            "vorzuspielen.", role="hint", wrap=True))
+            "Checks the latest release on GitHub when you click — nothing is "
+            "sent in the background. New versions are downloaded from the "
+            "releases page.", role="hint", wrap=True))
         lay.addWidget(hinweis)
 
+        self._release_url = RELEASES_URL
+        self.update_ergebnis.connect(self._update_zeigen)
         lay.addStretch(1)
         return seite
 
     def _update_suchen(self):
-        self.lbl_update.setText(
-            "Es ist noch keine Quelle für Aktualisierungen hinterlegt — "
-            "es wurde nichts abgefragt.")
-        self.ctx.toast("Update-Prüfung ist noch nicht angebunden", "info")
+        """GitHub fragen — in einem eigenen Faden, die Oberfläche bleibt frei."""
+        self.btn_update.setEnabled(False)
+        self.btn_release.hide()
+        self.lbl_update.setText("Checking GitHub for a newer version …")
+
+        def arbeit():
+            try:
+                ergebnis = neueste_version()
+            except Exception as e:     # nie den Faden mit einer Ausnahme verlassen
+                ergebnis = {"status": "fehler", "url": RELEASES_URL,
+                            "text": f"Update check failed: {e}"}
+            self.update_ergebnis.emit(ergebnis)
+
+        threading.Thread(target=arbeit, name="update-check", daemon=True).start()
+
+    def _update_zeigen(self, ergebnis):
+        self.btn_update.setEnabled(True)
+        self.lbl_update.setText(ergebnis.get("text", ""))
+        self._release_url = ergebnis.get("url") or RELEASES_URL
+        neu = ergebnis.get("status") == "neu"
+        self.btn_release.setVisible(neu)
+        ton = {"neu": "success", "aktuell": "success", "keins": "info"}.get(
+            ergebnis.get("status"), "warning")
+        self.ctx.toast(ergebnis.get("text", ""), ton)
+
+    def _release_oeffnen(self):
+        QDesktopServices.openUrl(QUrl(self._release_url))
 
     # ----------------------------------------------------------------------
 

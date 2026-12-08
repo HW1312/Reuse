@@ -108,7 +108,7 @@ class Taktwache(QObject):
             if self.vorfaelle:
                 self.vorfaelle[-1]["dauer"] = dauer
             protokoll.schreiben(
-                f"Oberfläche war {dauer:.1f} s blockiert — Bericht siehe oben",
+                f"UI was blocked for {dauer:.1f} s — see report above",
                 quelle="takt", stufe="warning")
         self._puls = jetzt
 
@@ -140,17 +140,17 @@ class Taktwache(QObject):
         if self._puls != vorher:
             self.vorfaelle.append({
                 "zeit": time.strftime("%H:%M:%S"), "dauer": offen,
-                "stelle": "nicht ablesbar (hielt den Interpreter fest)",
+                "stelle": "unreadable (was holding the interpreter)",
                 "spur": [],
             })
             protokoll.schreiben(
-                f"Oberfläche hing {offen:.1f} s — die Stelle liess sich nicht "
-                "mehr ablesen (sie hielt den Interpreter fest; typisch für das "
-                "Schreiben grosser Dateien)", quelle="takt", stufe="warning")
+                f"UI hung for {offen:.1f} s — the location could not "
+                "be read (it was holding the interpreter; typical when "
+                "writing large files)", quelle="takt", stufe="warning")
             self._haengt_seit = None
             return
 
-        zeilen = [f"Oberfläche hängt seit {offen:.1f} s — sie steckt hier:"]
+        zeilen = [f"UI has been hanging for {offen:.1f} s — it is stuck here:"]
         knapp = []
         for z in spur:
             knapp.append(f"{os.path.basename(z.filename)}:{z.lineno} in {z.name}()")
@@ -159,7 +159,7 @@ class Taktwache(QObject):
         # Arbeit, alles darüber ist der Weg dorthin.
         self.vorfaelle.append({
             "zeit": time.strftime("%H:%M:%S"), "dauer": offen,
-            "stelle": knapp[-1] if knapp else "unbekannt",
+            "stelle": knapp[-1] if knapp else "unknown",
             "spur": knapp,
         })
         protokoll.schreiben("\n".join(zeilen), quelle="takt", stufe="error")

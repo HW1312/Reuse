@@ -76,10 +76,10 @@ webmine.pro authedmine.com moneroocean.stream
 """
 
 CATEGORIES = {
-    "ads": ("Werbung", ADS),
-    "trackers": ("Tracker & Analyse", TRACKERS),
-    "social": ("Social-Widgets", SOCIAL),
-    "mining": ("Krypto-Mining", MINING),
+    "ads": ("Ads", ADS),
+    "trackers": ("Trackers & analytics", TRACKERS),
+    "social": ("Social widgets", SOCIAL),
+    "mining": ("Crypto mining", MINING),
 }
 
 DEFAULT_ACTIVE = ("ads", "trackers", "mining")
@@ -88,18 +88,18 @@ DEFAULT_ACTIVE = ("ads", "trackers", "mining")
 # in der Oberfläche, weil es zu den Listen gehört: wer eine Liste ändert,
 # sieht die Beschreibung daneben.
 BESCHREIBUNGEN = {
-    "ads": ("Anzeigennetze und Werbeserver — die Bilder, Videos und Skripte, "
-            "aus denen Werbeflächen bestehen. Abschalten heisst: Werbung "
-            "lädt wieder mit."),
-    "trackers": ("Analyse- und Messdienste, die dein Verhalten über Seiten "
-                 "hinweg mitschreiben. Für die Darstellung braucht sie keine "
-                 "Seite — beim Scrapen sparst du damit vor allem Ladezeit."),
-    "social": ("Like-Knöpfe, Teilen-Leisten und eingebettete Feeds. Diese "
-               "Liste ist bewusst aus: manche Seiten hängen ihren Login oder "
-               "Kommentarbereich daran und wirken sonst kaputt."),
-    "mining": ("Skripte, die im Hintergrund Kryptowährung schürfen und dabei "
-               "deinen Prozessor auslasten. Es gibt keinen Grund, das je "
-               "zuzulassen."),
+    "ads": ("Ad networks and ad servers — the images, videos and scripts "
+            "that ad slots are made of. Turning this off means: ads "
+            "load again."),
+    "trackers": ("Analytics and measurement services that record your behaviour "
+                 "across pages. No page needs them to display — when "
+                 "scraping, blocking them mainly saves loading time."),
+    "social": ("Like buttons, share bars and embedded feeds. This "
+               "list is off on purpose: some pages tie their login or "
+               "comment section to them and look broken otherwise."),
+    "mining": ("Scripts that mine cryptocurrency in the background and "
+               "max out your processor. There is no reason to ever "
+               "allow this."),
 }
 
 # CSS gegen leere Werbeflächen. Bewusst konservativ — nur eindeutige Muster.

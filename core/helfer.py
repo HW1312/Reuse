@@ -47,7 +47,7 @@ _KEIN_FENSTER = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 QUELLEN = {
     "yt-dlp": {
         "name": "yt-dlp",
-        "zweck": "Lädt Videos von Streamingseiten und setzt HLS/DASH zusammen",
+        "zweck": "Downloads videos from streaming sites and assembles HLS/DASH",
         # Die Ordnerfassung, nicht die Einzeldatei. Die Einzeldatei entpackt
         # sich bei *jedem* Aufruf erst nach %TEMP% — nachgemessen 1,9–2,5 s,
         # bevor yt-dlp überhaupt etwas tut. Die Ordnerfassung startet in 0,4 s.
@@ -64,7 +64,7 @@ QUELLEN = {
     },
     "ffmpeg": {
         "name": "ffmpeg",
-        "zweck": "Fügt Bild- und Tonspur zusammen und schneidet Teilstücke",
+        "zweck": "Merges video and audio tracks and cuts out segments",
         "datei": "ffmpeg.exe",
         "url": ("https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/"
                 "ffmpeg-master-latest-win64-lgpl.zip"),
@@ -185,7 +185,7 @@ def holen(schluessel, fortschritt=None, abbruch=None):
     """
     spec = QUELLEN.get(schluessel)
     if not spec:
-        return False, f"Unbekannter Helfer: {schluessel}"
+        return False, f"Unknown helper: {schluessel}"
 
     ziel = helfer_ordner() / spec["datei"]
     tmp = None
@@ -201,7 +201,7 @@ def holen(schluessel, fortschritt=None, abbruch=None):
                 tmp = Path(f.name)
                 for brocken in antwort.iter_content(chunk_size=262144):
                     if abbruch is not None and abbruch():
-                        return False, "Abgebrochen"
+                        return False, "Cancelled"
                     f.write(brocken)
                     geladen += len(brocken)
                     if fortschritt is not None:
@@ -210,7 +210,7 @@ def holen(schluessel, fortschritt=None, abbruch=None):
         if spec["art"] == "zip":
             geholt = _aus_zip(tmp, spec["aus_zip"])
             if not geholt:
-                return False, "Im Archiv war nicht das erwartete Programm"
+                return False, "The archive did not contain the expected program"
         elif spec["art"] == "ordner":
             ok, meldung = _ordner_einsetzen(tmp, ziel)
             if not ok:
@@ -228,13 +228,13 @@ def holen(schluessel, fortschritt=None, abbruch=None):
             tmp = None
 
         if not (helfer_ordner() / spec["datei"]).is_file():
-            return False, "Datei kam nicht an"
-        return True, f"{spec['name']} ist bereit"
+            return False, "File did not arrive"
+        return True, f"{spec['name']} is ready"
 
     except requests.RequestException as e:
-        return False, f"Download fehlgeschlagen: {e}"
+        return False, f"Download failed: {e}"
     except (OSError, zipfile.BadZipFile) as e:
-        return False, f"Ablegen fehlgeschlagen: {e}"
+        return False, f"Saving failed: {e}"
     finally:
         if tmp is not None:
             try:
@@ -278,7 +278,7 @@ def _ordner_einsetzen(archiv, ziel):
         # Liegt die Exe eine Ebene tiefer, ist das der eigentliche Ordner.
         exe = next(neu.rglob(ziel.name), None)
         if exe is None:
-            return False, "Im Archiv war nicht das erwartete Programm"
+            return False, "The archive did not contain the expected program"
         quelle = exe.parent
 
         if ordner.exists():
@@ -287,8 +287,8 @@ def _ordner_einsetzen(archiv, ziel):
             try:
                 ordner.rename(beiseite)
             except OSError:
-                return False, (f"{ziel.stem} läuft gerade und lässt sich nicht "
-                               "ersetzen — gleich noch einmal versuchen")
+                return False, (f"{ziel.stem} is currently running and cannot be "
+                               "replaced — try again in a moment")
             alt = beiseite
         try:
             quelle.rename(ordner)
@@ -314,7 +314,7 @@ def entfernen(schluessel):
     """
     spec = QUELLEN.get(schluessel)
     if not spec:
-        return False, f"Unbekannter Helfer: {schluessel}"
+        return False, f"Unknown helper: {schluessel}"
 
     ordner = helfer_ordner()
     weg = 0
@@ -324,7 +324,7 @@ def entfernen(schluessel):
             try:
                 shutil.rmtree(eigener)
             except OSError as e:
-                return False, f"{eigener.name} liess sich nicht entfernen: {e}"
+                return False, f"{eigener.name} could not be removed: {e}"
             weg += 1
         dateien = [spec["alt"]] if spec.get("alt") else []
     else:
@@ -336,8 +336,8 @@ def entfernen(schluessel):
                 pfad.unlink()
                 weg += 1
         except OSError as e:
-            return False, f"{name} liess sich nicht entfernen: {e}"
+            return False, f"{name} could not be removed: {e}"
 
     if not weg:
-        return False, f"{spec['name']} lag nicht im eigenen Ordner"
-    return True, f"{spec['name']} entfernt"
+        return False, f"{spec['name']} was not in the app's own folder"
+    return True, f"{spec['name']} removed"

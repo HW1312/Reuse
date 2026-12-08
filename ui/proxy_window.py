@@ -53,8 +53,8 @@ class _Kennzahl(QWidget):
         self.lbl_wert.setText(str(wert))
 
 
-ZUSTAND_TEXT = {"ok": "erreichbar", "fail": "nicht erreichbar",
-                "checking": "wird geprüft …", "unknown": "ungeprüft"}
+ZUSTAND_TEXT = {"ok": "reachable", "fail": "unreachable",
+                "checking": "checking …", "unknown": "unchecked"}
 
 
 class ProxyZeile(QFrame):
@@ -93,7 +93,7 @@ class ProxyZeile(QFrame):
         if proxy.error:
             self.setToolTip(proxy.error)
 
-        lay.addWidget(IconButton("trash", f"{proxy.host}:{proxy.port} entfernen", size=14,
+        lay.addWidget(IconButton("trash", f"Remove {proxy.host}:{proxy.port}", size=14,
                                  on_click=lambda: beim_entfernen(proxy.key)))
 
     def apply_palette(self, colors):
@@ -111,7 +111,7 @@ class ProxyWindow(RahmenlosMixin, QWidget):
         super().__init__(parent, Qt.Window | Qt.FramelessWindowHint)
         self.ctx = ctx
         self._stream_proof_start = bool(stream_proof)
-        self.setWindowTitle("Proxys")
+        self.setWindowTitle("Proxies")
         self.setObjectName("proxyWindow")
         self.setMinimumWidth(340)
         self.resize(384, 660)
@@ -139,16 +139,16 @@ class ProxyWindow(RahmenlosMixin, QWidget):
         # Bildschirm gezogen sähe nach einem Versehen aus.
         leiste = Griffleiste("proxyHeader", vollbild=False, parent=self)
         kopf = hbox(leiste, spacing=SP_2)
-        self.btn_zurueck = IconButton("arrow-left", "Zurück zur Steuerung",
+        self.btn_zurueck = IconButton("arrow-left", "Back to controls",
                                       on_click=lambda: self._zeige(0))
         self.btn_zurueck.hide()
         kopf.addWidget(self.btn_zurueck)
-        self.lbl_titel = Label("Proxys", role="pageTitle")
+        self.lbl_titel = Label("Proxies", role="pageTitle")
         self.lbl_titel.setObjectName("proxyKopf")
         kopf.addWidget(self.lbl_titel)
         kopf.addStretch(1)
         self.btn_verwaltung = IconButton(
-            "sliders", "Proxys hinzufügen und entfernen, Einsatz festlegen",
+            "sliders", "Add and remove proxies, choose where they apply",
             on_click=lambda: self._zeige(1))
         kopf.addWidget(self.btn_verwaltung)
 
@@ -158,8 +158,8 @@ class ProxyWindow(RahmenlosMixin, QWidget):
 
         # Ab hier steht, was sonst der Systemrahmen trüge.
         kopf.addWidget(divider(vertical=True))
-        kopf.addWidget(IconButton("minus", "Minimieren", on_click=self.showMinimized))
-        kopf.addWidget(IconButton("x", "Schliessen", on_click=self.close))
+        kopf.addWidget(IconButton("minus", "Minimize", on_click=self.showMinimized))
+        kopf.addWidget(IconButton("x", "Close", on_click=self.close))
         aussen.addWidget(leiste)
 
         self.stack = QStackedWidget()
@@ -171,7 +171,7 @@ class ProxyWindow(RahmenlosMixin, QWidget):
         self.stack.setCurrentIndex(index)
         self.btn_zurueck.setVisible(index == 1)
         self.btn_verwaltung.setVisible(index == 0)
-        self.lbl_titel.setText("Proxys" if index == 0 else "Einstellungen")
+        self.lbl_titel.setText("Proxies" if index == 0 else "Settings")
         if index == 1:
             self._liste_neu()
 
@@ -190,8 +190,8 @@ class ProxyWindow(RahmenlosMixin, QWidget):
         lay.addWidget(divider())
 
         gross = hbox(spacing=0)
-        self.kz_gesamt = _Kennzahl("0", "Proxys")
-        self.kz_aktiv = _Kennzahl("0", "erreichbar")
+        self.kz_gesamt = _Kennzahl("0", "Proxies")
+        self.kz_aktiv = _Kennzahl("0", "reachable")
         gross.addWidget(self.kz_gesamt, 1)
         gross.addWidget(divider(vertical=True))
         gross.addWidget(self.kz_aktiv, 1)
@@ -199,15 +199,15 @@ class ProxyWindow(RahmenlosMixin, QWidget):
 
         lay.addWidget(divider())
 
-        self.lbl_zustand = Label("Zustand", role="sectionTitle")
+        self.lbl_zustand = Label("Status", role="sectionTitle")
         self.lbl_zustand.setAlignment(Qt.AlignCenter)
         lay.addWidget(self.lbl_zustand)
 
         klein = hbox(spacing=0)
         self.kz_ok = _Kennzahl("0", "OK", gross=False)
-        self.kz_fehler = _Kennzahl("0", "Fehler", gross=False)
-        self.kz_offen = _Kennzahl("0", "ungeprüft", gross=False)
-        self.kz_nutzung = _Kennzahl("0", "Abrufe", gross=False)
+        self.kz_fehler = _Kennzahl("0", "Errors", gross=False)
+        self.kz_offen = _Kennzahl("0", "unchecked", gross=False)
+        self.kz_nutzung = _Kennzahl("0", "Requests", gross=False)
         for w in (self.kz_ok, self.kz_fehler, self.kz_offen, self.kz_nutzung):
             klein.addWidget(w, 1)
         lay.addLayout(klein)
@@ -224,13 +224,13 @@ class ProxyWindow(RahmenlosMixin, QWidget):
         for schluessel, text in ROTATION_MODES.items():
             self.cmb_modus.addItem(text, schluessel)
         self.cmb_modus.currentIndexChanged.connect(self._modus_gewechselt)
-        self.cmb_modus.setToolTip("Bestimmt, welcher Proxy bei der nächsten "
-                                  "Anfrage benutzt wird.")
+        self.cmb_modus.setToolTip("Determines which proxy is used for the next "
+                                  "request.")
         art.addWidget(self.cmb_modus)
         lay.addLayout(art)
 
         laeuft = hbox(spacing=SP_2)
-        laeuft.addWidget(Label("Läuft über", role="metaKey"))
+        laeuft.addWidget(Label("Routed via", role="metaKey"))
         laeuft.addStretch(1)
         self.lbl_aktuell = Label("—")
         self.lbl_aktuell.setObjectName("proxyAktuell")
@@ -239,13 +239,13 @@ class ProxyWindow(RahmenlosMixin, QWidget):
         # Browser hängt dagegen an einem anwendungsweiten Proxy und muss von
         # Hand weitergeschaltet werden.
         self.btn_weiter = IconButton(
-            "refresh", "Browser auf den nächsten Proxy umstellen", size=15,
+            "refresh", "Switch the browser to the next proxy", size=15,
             on_click=self._naechster_proxy)
         self.btn_weiter.setObjectName("sidebarToggle")
         laeuft.addWidget(self.btn_weiter)
         lay.addLayout(laeuft)
 
-        self.btn_pruefen = Button("Alle prüfen", "refresh", variant="secondary",
+        self.btn_pruefen = Button("Check all", "refresh", variant="secondary",
                                   on_click=self._pruefen)
         lay.addWidget(self.btn_pruefen)
 
@@ -261,25 +261,25 @@ class ProxyWindow(RahmenlosMixin, QWidget):
         seite = QWidget()
         lay = vbox(seite, spacing=SP_3)
 
-        lay.addWidget(Label("Hinzufügen", role="metaKey"))
+        lay.addWidget(Label("Add", role="metaKey"))
         self.eingabe = QPlainTextEdit()
         self.eingabe.setObjectName("proxyEingabe")
-        self.eingabe.setPlaceholderText("host:port:benutzer:passwort\nhost:port\n"
+        self.eingabe.setPlaceholderText("host:port:user:password\nhost:port\n"
                                         "socks5://host:1080")
         self.eingabe.setFixedHeight(62)
         lay.addWidget(self.eingabe)
 
         knoepfe = hbox(spacing=SP_2)
-        knoepfe.addWidget(Button("Einfügen", "clipboard", on_click=self._aus_zwischenablage))
+        knoepfe.addWidget(Button("Paste", "clipboard", on_click=self._aus_zwischenablage))
         knoepfe.addStretch(1)
-        knoepfe.addWidget(Button("Hinzufügen", "plus", variant="primary",
+        knoepfe.addWidget(Button("Add", "plus", variant="primary",
                                  on_click=self._hinzufuegen))
         lay.addLayout(knoepfe)
 
         lay.addWidget(divider())
 
         kopf = hbox(spacing=SP_2)
-        kopf.addWidget(Label("Liste", role="metaKey"))
+        kopf.addWidget(Label("List", role="metaKey"))
         kopf.addStretch(1)
         self.lbl_anzahl = Label("", role="hint")
         kopf.addWidget(self.lbl_anzahl)
@@ -297,22 +297,22 @@ class ProxyWindow(RahmenlosMixin, QWidget):
         lay.addWidget(roll, 1)
 
         lay.addWidget(divider())
-        lay.addWidget(Label("Einsatz", role="metaKey"))
+        lay.addWidget(Label("Usage", role="metaKey"))
         self.sw_scraper = self._schalterzeile(
-            lay, "Für Medien- und Lead-Suche", "proxy_for_scraper", True)
+            lay, "For media and lead search", "proxy_for_scraper", True)
         self.sw_browser = self._schalterzeile(
-            lay, "Auch für den Browser", "proxy_for_browser", False,
-            hinweis="QtWebEngine kennt nur einen anwendungsweiten Proxy — die "
-                    "Rotation wirkt erst bei der nächsten Navigation.")
+            lay, "For the browser too", "proxy_for_browser", False,
+            hinweis="QtWebEngine only supports one app-wide proxy — "
+                    "rotation takes effect on the next navigation.")
         self.sw_skip = self._schalterzeile(
-            lay, "Defekte überspringen", "proxy_skip_failed", True)
+            lay, "Skip broken ones", "proxy_skip_failed", True)
 
-        lay.addWidget(Label("Prüf-Adresse", role="metaKey"))
+        lay.addWidget(Label("Check URL", role="metaKey"))
         self.eing_pruefurl = QLineEdit(self.ctx.settings.get("proxy_check_url", ""))
         self.eing_pruefurl.setPlaceholderText(DEFAULT_CHECK_URL)
         self.eing_pruefurl.setToolTip(
-            "Diese Adresse wird beim Prüfen über jeden Proxy abgerufen. "
-            "Antwortet sie mit einer IP, gilt der Proxy als erreichbar.")
+            "This URL is fetched through each proxy during a check. "
+            "If it responds with an IP, the proxy counts as reachable.")
         self.eing_pruefurl.editingFinished.connect(self._pruefurl_gesetzt)
         lay.addWidget(self.eing_pruefurl)
         return seite
@@ -362,11 +362,11 @@ class ProxyWindow(RahmenlosMixin, QWidget):
         self.ctx.settings["proxies"] = [p.to_line() for p in self.pool.proxies]
         self.ctx.speichern_und_melden()
         self.eingabe.clear()
-        teile = [f"{dazu} hinzugefügt"]
+        teile = [f"{dazu} added"]
         if len(neue) - dazu:
-            teile.append(f"{len(neue) - dazu} schon vorhanden")
+            teile.append(f"{len(neue) - dazu} already present")
         if schlechte:
-            teile.append(f"{len(schlechte)} unlesbar")
+            teile.append(f"{len(schlechte)} unreadable")
         self.lbl_anzahl.setText(" · ".join(teile))
         self._liste_neu()
         self.aktualisieren()
@@ -394,8 +394,8 @@ class ProxyWindow(RahmenlosMixin, QWidget):
             zeile.show()        # mit gesetztem Eltern-Widget sonst unsichtbar
             if self._colors:
                 apply_palette_recursive(zeile, self._colors)
-        if not self.lbl_anzahl.text() or "hinzugefügt" not in self.lbl_anzahl.text():
-            self.lbl_anzahl.setText(f"{len(self.pool.proxies)} gespeichert")
+        if not self.lbl_anzahl.text() or "added" not in self.lbl_anzahl.text():
+            self.lbl_anzahl.setText(f"{len(self.pool.proxies)} saved")
 
     # ------------------------------------------------------------------
 
@@ -409,8 +409,8 @@ class ProxyWindow(RahmenlosMixin, QWidget):
         if an and not len(self.pool):
             # Ohne Proxys hat „An" keine Wirkung — ehrlich sagen statt so tun.
             self.dial.setChecked(False)
-            self.lbl_hinweis.setText("Noch kein Proxy hinterlegt — über das Zahnrad "
-                                     "oben rechts hinzufügen.")
+            self.lbl_hinweis.setText("No proxy added yet — add one with the gear icon "
+                                     "at the top right.")
             return
         # Das Klappfeld zeigt jetzt auch „Aus". Beim Einschalten darf deshalb
         # nicht blind sein Wert übernommen werden — sonst schaltet der
@@ -429,8 +429,8 @@ class ProxyWindow(RahmenlosMixin, QWidget):
             return
         modus = self.cmb_modus.currentData() or "off"
         if modus != "off" and not len(self.pool):
-            self.lbl_hinweis.setText("Noch kein Proxy hinterlegt — über das Zahnrad "
-                                     "oben rechts hinzufügen.")
+            self.lbl_hinweis.setText("No proxy added yet — add one with the gear icon "
+                                     "at the top right.")
         self.ctx.settings["proxy_mode"] = modus
         self.pool.mode = modus
         self.ctx.speichern_und_melden()
@@ -440,8 +440,8 @@ class ProxyWindow(RahmenlosMixin, QWidget):
     def _naechster_proxy(self):
         gewechselt = self.ctx.browser.rotate_proxy(announce=True)
         if gewechselt is None:
-            self.lbl_hinweis.setText("Der Browser benutzt gerade keine Proxys — "
-                                     "unter Einstellungen einschalten.")
+            self.lbl_hinweis.setText("The browser isn't using proxies right now — "
+                                     "turn them on in Settings.")
         self.aktualisieren()
 
     def _pruefen(self):
@@ -450,12 +450,12 @@ class ProxyWindow(RahmenlosMixin, QWidget):
             return
         ziele = list(self.pool.proxies)
         if not ziele:
-            self.lbl_hinweis.setText("Nichts zu prüfen.")
+            self.lbl_hinweis.setText("Nothing to check.")
             return
         for p in ziele:
             p.status = "checking"
-        self.btn_pruefen.setText("Prüfung abbrechen")
-        self.lbl_hinweis.setText(f"Prüfe {len(ziele)} Proxys …")
+        self.btn_pruefen.setText("Cancel check")
+        self.lbl_hinweis.setText(f"Checking {len(ziele)} proxies …")
         self.check_task.start(ziele, timeout=12,
                               url=self.ctx.settings.get("proxy_check_url"))
         self.aktualisieren()
@@ -466,8 +466,8 @@ class ProxyWindow(RahmenlosMixin, QWidget):
             self._liste_neu()
 
     def _pruefung_fertig(self, ok, gesamt):
-        self.btn_pruefen.setText("Alle prüfen")
-        self.lbl_hinweis.setText(f"{ok} von {gesamt} erreichbar.")
+        self.btn_pruefen.setText("Check all")
+        self.lbl_hinweis.setText(f"{ok} of {gesamt} reachable.")
         self.ctx.settings["proxies"] = [p.to_line() for p in self.pool.proxies]
         self.ctx.speichern_und_melden()
         self.aktualisieren()
@@ -490,16 +490,16 @@ class ProxyWindow(RahmenlosMixin, QWidget):
 
             self.dial.setChecked(an)
             if an:
-                self.dial.setze_text("An", ROTATION_MODES.get(modus, modus).split("—")[0].strip())
+                self.dial.setze_text("On", ROTATION_MODES.get(modus, modus).split("—")[0].strip())
             elif leer:
-                self.dial.setze_text("Aus", "kein Proxy hinterlegt")
+                self.dial.setze_text("Off", "no proxy added")
             else:
-                self.dial.setze_text("Aus", "Direktverbindung")
+                self.dial.setze_text("Off", "Direct connection")
 
             if leer and not self.lbl_hinweis.text():
-                self.lbl_hinweis.setText("Noch kein Proxy hinterlegt — über das Zahnrad "
-                                         "oben rechts hinzufügen.")
-            elif not leer and "hinterlegt" in self.lbl_hinweis.text():
+                self.lbl_hinweis.setText("No proxy added yet — add one with the gear icon "
+                                         "at the top right.")
+            elif not leer and "No proxy added" in self.lbl_hinweis.text():
                 self.lbl_hinweis.clear()
 
             # Das Klappfeld zeigt immer den echten Modus, auch „Aus", und
@@ -516,12 +516,12 @@ class ProxyWindow(RahmenlosMixin, QWidget):
             self.kz_nutzung.setze(sum(p.uses for p in self.pool.proxies))
 
             if not an:
-                self.lbl_aktuell.setText("Direktverbindung")
+                self.lbl_aktuell.setText("Direct connection")
             elif modus == "sticky":
                 brauchbar = [p for p in self.pool.proxies if p.status != "fail"]
                 self.lbl_aktuell.setText(brauchbar[0].label if brauchbar else "—")
             else:
-                self.lbl_aktuell.setText(f"{zahlen['total']} im Wechsel")
+                self.lbl_aktuell.setText(f"{zahlen['total']} in rotation")
 
             self.btn_pruefen.setEnabled(bool(zahlen["total"]))
         finally:
@@ -557,11 +557,11 @@ class ProxyStatusBar(QFrame):
         self.punkt.setObjectName("proxyPunkt")
         lay.addWidget(self.punkt)
 
-        self.lbl = Label("Proxys aus")
+        self.lbl = Label("Proxies off")
         self.lbl.setObjectName("proxyStatusText")
         lay.addWidget(self.lbl)
 
-        self.btn = IconButton("route", "Proxy-Fenster öffnen  (Strg+P)", size=15,
+        self.btn = IconButton("route", "Open proxy window  (Ctrl+P)", size=15,
                               on_click=on_open or (lambda: None))
         self.btn.setObjectName("sidebarToggle")
         lay.addWidget(self.btn)
@@ -573,16 +573,16 @@ class ProxyStatusBar(QFrame):
         fuer_scraper = settings.get("proxy_for_scraper", True)
 
         if not an:
-            text, zustand = "Proxys aus — direkte Verbindung", "off"
+            text, zustand = "Proxies off — direct connection", "off"
         elif not fuer_scraper:
-            text, zustand = f"{gesamt} Proxys, aber nicht für die Suche", "warn"
+            text, zustand = f"{gesamt} proxies, but not for search", "warn"
         else:
             ok = pool.stats()["ok"]
             kurz = ROTATION_MODES.get(modus, modus).split("—")[0].strip().lower()
-            text, zustand = f"{gesamt} Proxys · {kurz} · {ok} geprüft", "on"
+            text, zustand = f"{gesamt} proxies · {kurz} · {ok} checked", "on"
 
         self.lbl.setText(text)
-        self.setToolTip(text + "\n\nKlick auf das Symbol öffnet die Proxy-Steuerung.")
+        self.setToolTip(text + "\n\nClick the icon to open the proxy controls.")
         for widget in (self, self.punkt):
             widget.setProperty("zustand", zustand)
             widget.style().unpolish(widget)

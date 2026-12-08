@@ -155,20 +155,20 @@ class McpBridge(QObject):
             job = _Job(name, args)
             self._job_ready.emit(job)
             if not job.wait(GESAMT_FRIST):
-                raise ToolError(f"Zeitüberschreitung nach {int(GESAMT_FRIST)} s")
+                raise ToolError(f"Timed out after {int(GESAMT_FRIST)} s")
             if job.error:
                 raise ToolError(job.error)
             return job.result
 
         handler = getattr(self, f"_t_{name}", None)
         if handler is None:
-            raise ToolError(f"Werkzeug nicht umgesetzt: {name}")
+            raise ToolError(f"Tool not implemented: {name}")
         return handler(args)
 
     def _run_on_gui(self, job):
         handler = getattr(self, f"_t_{job.name}", None)
         if handler is None:
-            job.finish(error=f"Werkzeug nicht umgesetzt: {job.name}")
+            job.finish(error=f"Tool not implemented: {job.name}")
             return
         try:
             handler(job.args, job)
@@ -205,15 +205,15 @@ class McpBridge(QObject):
                 raise ToolError(auftrag.fehler)
             return auftrag.ergebnis
         return dict(auftrag.bericht(),
-                    hint="Läuft noch. Mit job_status und dieser job_id nachfragen.")
+                    hint="Still running. Poll with job_status and this job_id.")
 
     def _auftrag(self, args):
         kennung = _pflicht(args, "job_id")
         with self._auftrag_sperre:
             auftrag = self._auftraege.get(kennung)
         if auftrag is None:
-            raise ToolError("Unbekannte job_id — nach einem Neustart der App oder "
-                            f"nach {self.AUFTRAEGE_MAX} weiteren Aufträgen ist sie vergessen.")
+            raise ToolError("Unknown job_id — it is forgotten after an app restart or "
+                            f"after {self.AUFTRAEGE_MAX} further jobs.")
         return auftrag
 
     def _t_job_status(self, args):
@@ -226,7 +226,7 @@ class McpBridge(QObject):
         if not auftrag.laeuft:
             return auftrag.bericht()
         if auftrag.abbrechen is None:
-            raise ToolError("Dieser Auftrag lässt sich gerade nicht abbrechen.")
+            raise ToolError("This job cannot be cancelled right now.")
         auftrag.abgebrochen = True
         auftrag.abbrechen()
         auftrag.warten(15)
@@ -266,7 +266,7 @@ class McpBridge(QObject):
         """Lädt eine Adresse und ruft danach `auswertung(view, fertig)` auf."""
         qurl = QUrl(url)
         if not qurl.isValid() or not qurl.scheme():
-            job.finish(error=f"Keine gültige Adresse: {url}")
+            job.finish(error=f"Invalid URL: {url}")
             return
 
         view = self._neue_ansicht(breite, hoehe)
@@ -283,14 +283,14 @@ class McpBridge(QObject):
             if zustand["fertig"]:
                 return
             if not ok:
-                abschluss(fehler=f"Seite konnte nicht geladen werden: {url}")
+                abschluss(fehler=f"Page could not be loaded: {url}")
                 return
             QTimer.singleShot(max(0, int(wait_ms)),
                               lambda: auswertung(view, abschluss))
 
         view.loadFinished.connect(bei_ladeende)
         QTimer.singleShot(LADE_FRIST,
-                          lambda: abschluss(fehler=f"Zeitüberschreitung beim Laden von {url}"))
+                          lambda: abschluss(fehler=f"Timed out loading {url}"))
         view.setUrl(qurl)
 
     def _t_render_page(self, args, job):
@@ -330,7 +330,7 @@ class McpBridge(QObject):
     def _aktive_seite(self):
         view = self.window.browser.current_view()
         if view is None:
-            raise ToolError("Im Browser ist kein Tab offen")
+            raise ToolError("No tab is open in the browser")
         return view
 
     @staticmethod
@@ -352,8 +352,8 @@ class McpBridge(QObject):
                 if muster in kind.url().toString():
                     return weiter
                 offen.append(weiter)
-        raise ToolError(f"Kein Rahmen, dessen Adresse „{muster}“ enthält — "
-                        "browser_state listet die Rahmen der Seite.")
+        raise ToolError(f"No frame whose URL contains \"{muster}\" — "
+                        "browser_state lists the page's frames.")
 
     def _js_auf_aktiver_seite(self, script, job, umformen=None, rahmen=""):
         """Ein Skript, das ein Objekt liefert, im Tab oder Rahmen ausführen."""
@@ -371,7 +371,7 @@ class McpBridge(QObject):
 
         _js_json(ziel, script, antwort)
         QTimer.singleShot(15000,
-                          lambda: job.finish(error="Zeitüberschreitung im Browser"))
+                          lambda: job.finish(error="Browser timed out"))
 
     def _t_browser_open(self, args, job):
         url = _pflicht(args, "url")
@@ -381,7 +381,7 @@ class McpBridge(QObject):
         view = browser.open_url(url, new_tab=neu)
         self.window.switch_page("browser")
         if view is None:
-            job.finish(error=f"Adresse nicht verwendbar: {url}")
+            job.finish(error=f"URL not usable: {url}")
             return
 
         def ergebnis(geladen):
@@ -390,7 +390,7 @@ class McpBridge(QObject):
                         "title": view.title(), "loaded": geladen,
                         "tabs": browser.tab_count()}
             except RuntimeError:
-                return {"opened": url, "loaded": False, "note": "Tab wurde geschlossen"}
+                return {"opened": url, "loaded": False, "note": "Tab was closed"}
 
         if not warten:
             job.finish(result=ergebnis(False))
@@ -473,7 +473,7 @@ class McpBridge(QObject):
                     QTimer.singleShot(300, pruefen)
                 return
             except RuntimeError:
-                job.finish(error="Der Tab wurde geschlossen")
+                job.finish(error="The tab was closed")
                 return
 
             def antwort(stand):
@@ -485,7 +485,7 @@ class McpBridge(QObject):
                     job.finish(result=dict(stand, waited_ms=int(
                         (time.monotonic() - beginn) * 1000)))
                 elif time.monotonic() > frist:
-                    job.finish(error="Zeitüberschreitung — zuletzt: "
+                    job.finish(error="Timed out — last state: "
                                      + json.dumps(dict(stand, loading=laedt)))
                 else:
                     QTimer.singleShot(300, pruefen)
@@ -495,7 +495,7 @@ class McpBridge(QObject):
         pruefen()
         # Falls ein Rahmen während des Wartens verschwindet und nie antwortet.
         QTimer.singleShot(dauer + 2000,
-                          lambda: job.finish(error="Zeitüberschreitung beim Warten"))
+                          lambda: job.finish(error="Timed out while waiting"))
 
     def _t_browser_click(self, args, job):
         selector = _pflicht(args, "selector")
@@ -503,7 +503,7 @@ class McpBridge(QObject):
         if not bool(args.get("trusted", True)):
             script = f"""(function() {{
   var el = document.querySelector({json.dumps(selector)});
-  if (!el) return {{ok: false, reason: 'kein Element passt auf den Selektor'}};
+  if (!el) return {{ok: false, reason: 'no element matches the selector'}};
   el.scrollIntoView({{block: 'center'}});
   el.click();
   return {{ok: true, tag: el.tagName, text: (el.innerText || '').slice(0, 120), trusted: false}};
@@ -525,8 +525,8 @@ class McpBridge(QObject):
             wx, wy = x * zoom, y * zoom
             ziel = view.focusProxy() or view
             if not (0 <= wx < ziel.width() and 0 <= wy < ziel.height()):
-                job.finish(error="Das Element liegt ausserhalb des sichtbaren "
-                                 "Bereichs — trusted=false versuchen")
+                job.finish(error="The element is outside the visible area — "
+                                 "try trusted=false")
                 return
             _mausklick(ziel, wx, wy)
             job.finish(result=dict(element, ok=True, trusted=True,
@@ -546,15 +546,15 @@ class McpBridge(QObject):
         sel = json.dumps(selector)
         scrollen = f"""(function() {{
   var el = document.querySelector({sel});
-  if (!el) return {{ok: false, reason: 'kein Element passt auf den Selektor'}};
+  if (!el) return {{ok: false, reason: 'no element matches the selector'}};
   el.scrollIntoView({{block: 'center', inline: 'center'}});
   return {{ok: true}};
 }})();"""
         messen = f"""(function() {{
   var el = document.querySelector({sel});
-  if (!el) return {{ok: false, reason: 'das Element ist verschwunden'}};
+  if (!el) return {{ok: false, reason: 'the element has disappeared'}};
   var r = el.getBoundingClientRect();
-  if (!r.width || !r.height) return {{ok: false, reason: 'das Element ist nicht sichtbar'}};
+  if (!r.width || !r.height) return {{ok: false, reason: 'the element is not visible'}};
   var x = r.left + r.width / 2, y = r.top + r.height / 2;
   var oben = document.elementFromPoint(x, y);
   var verdeckt = oben && oben !== el && !el.contains(oben)
@@ -567,10 +567,10 @@ class McpBridge(QObject):
 
         def fehler_oder(wert):
             if not isinstance(wert, dict):
-                job.finish(error="Keine Antwort aus der Seite")
+                job.finish(error="No response from the page")
                 return None
             if wert.get("ok") is False:
-                job.finish(error=wert.get("reason", "Aktion fehlgeschlagen"))
+                job.finish(error=wert.get("reason", "Action failed"))
                 return None
             return wert
 
@@ -604,7 +604,7 @@ class McpBridge(QObject):
   if (name) el = alle.filter(function(f) {{ return f.name === name || f.id === name; }})[0] || null;
   if (!el) el = alle.filter(function(f) {{ return f.src === url; }})[0] || null;
   if (!el) el = alle[stelle] || null;
-  if (!el) return {{ok: false, reason: 'Rahmen im Elternrahmen nicht gefunden'}};
+  if (!el) return {{ok: false, reason: 'frame not found in parent frame'}};
   var r = el.getBoundingClientRect();
   return {{ok: true, x: r.left + el.clientLeft, y: r.top + el.clientTop}};
 }})({json.dumps(kind.htmlName())}, {json.dumps(kind.url().toString())}, {stelle});"""
@@ -617,7 +617,7 @@ class McpBridge(QObject):
             _js_json(eltern, script, antwort)
 
         _js_json(kette[-1], scrollen, nach_scrollen)
-        QTimer.singleShot(15000, lambda: job.finish(error="Zeitüberschreitung im Browser"))
+        QTimer.singleShot(15000, lambda: job.finish(error="Browser timed out"))
 
     def _t_browser_type(self, args, job):
         selector = _pflicht(args, "selector")
@@ -625,7 +625,7 @@ class McpBridge(QObject):
         absenden = bool(args.get("submit", False))
         script = f"""(function() {{
   var el = document.querySelector({json.dumps(selector)});
-  if (!el) return {{ok: false, reason: 'kein Element passt auf den Selektor'}};
+  if (!el) return {{ok: false, reason: 'no element matches the selector'}};
   var text = {json.dumps(text)};
   el.scrollIntoView({{block: 'center'}});
   el.focus();
@@ -636,7 +636,7 @@ class McpBridge(QObject):
     var proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype
               : el instanceof HTMLInputElement ? HTMLInputElement.prototype
               : el instanceof HTMLSelectElement ? HTMLSelectElement.prototype : null;
-    if (!proto) return {{ok: false, reason: 'das Element ist kein Eingabefeld'}};
+    if (!proto) return {{ok: false, reason: 'the element is not an input field'}};
     // Über den Setter des Prototyps statt `el.value = …`: React und Vue
     // merken sich den Wert selbst und übersehen eine direkte Zuweisung.
     Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, text);
@@ -662,15 +662,15 @@ class McpBridge(QObject):
         wohin = (args.get("to") or "").strip().lower()
         pixel = int(args.get("pixels") or 0)
         if wohin not in ("", "top", "bottom"):
-            raise ToolError("to muss top oder bottom sein")
+            raise ToolError("to must be top or bottom")
         if not (selector or wohin or pixel):
-            raise ToolError("selector, to oder pixels angeben")
+            raise ToolError("Specify selector, to or pixels")
         script = f"""(function() {{
   var sel = {json.dumps(selector)}, wohin = {json.dumps(wohin)}, pixel = {pixel};
   var s = document.scrollingElement || document.documentElement;
   if (sel) {{
     var el = document.querySelector(sel);
-    if (!el) return {{ok: false, reason: 'kein Element passt auf den Selektor'}};
+    if (!el) return {{ok: false, reason: 'no element matches the selector'}};
     el.scrollIntoView({{block: 'center'}});
   }} else if (wohin === 'top') {{
     window.scrollTo(0, 0);
@@ -703,21 +703,21 @@ class McpBridge(QObject):
 }})()"""
 
         def roh(wert):
-            job.finish(result={"result": wert, "note": "Die Seite verbietet eval — "
-                               "Objekte kommen hier nur als leerer Text an."})
+            job.finish(result={"result": wert, "note": "The page forbids eval — "
+                               "objects arrive here only as empty text."})
 
         def antwort(ergebnis):
             if not isinstance(ergebnis, dict):
-                job.finish(error="Keine Antwort aus der Seite")
+                job.finish(error="No response from the page")
             elif ergebnis.get("csp"):
                 ziel.runJavaScript(script, 0, roh)
             elif "fehler" in ergebnis:
-                job.finish(error=f"JavaScript-Fehler: {ergebnis['fehler']}")
+                job.finish(error=f"JavaScript error: {ergebnis['fehler']}")
             else:
                 job.finish(result={"result": ergebnis.get("wert")})
 
         _js_json(ziel, verpackt, antwort)
-        QTimer.singleShot(15000, lambda: job.finish(error="Zeitüberschreitung im Browser"))
+        QTimer.singleShot(15000, lambda: job.finish(error="Browser timed out"))
 
     # ------------------------------------------------------------------
     # Proxys
@@ -727,7 +727,7 @@ class McpBridge(QObject):
         proxy = self.window.browser.rotate_proxy(announce=True)
         job.finish(result={
             "active": proxy.label if proxy else None,
-            "note": "Ohne aktiven Pool bleibt die Verbindung direkt.",
+            "note": "Without an active pool the connection stays direct.",
         })
 
     def _t_proxy_status(self, args):
@@ -813,10 +813,10 @@ class McpBridge(QObject):
             "count": len(ergebnis),
             "with_rating": mit_bewertung,
             "with_email": sum(1 for r in ergebnis if r["email"] not in ("", "-")),
-            "note": "Bewertungen und Technikangaben stehen nur dort, wo sie belegt "
-                    "sind — geraten wird nichts. `score` folgt dem in den "
-                    "Einstellungen gewählten Profil, `score_reasons` erklärt ihn. "
-                    "Teilweise © OpenStreetMap-Mitwirkende (ODbL).",
+            "note": "Ratings and technical details are present only where "
+                    "documented — nothing is guessed. `score` follows the profile "
+                    "selected in Settings; `score_reasons` explains it. "
+                    "Partly © OpenStreetMap contributors (ODbL).",
             "leads": ergebnis,
         }
 
@@ -942,13 +942,13 @@ class McpBridge(QObject):
             finally:
                 scraper.close()
             if not ziel:
-                raise ToolError("Keine abspielbare Adresse gefunden — möglich sind "
-                                "Anmeldung, Regionssperre oder eine Seite, die "
-                                "yt-dlp nicht kennt. read_log zeigt Einzelheiten.")
+                raise ToolError("No playable URL found — possible causes are a "
+                                "login, a region block or a site yt-dlp does not "
+                                "support. read_log shows details.")
             ext = medientypen.bestimme(ziel, standard_art="video")[0]
             return {"url": url, "playable_url": ziel,
                     "is_manifest": ext in (".m3u8", ".mpd"),
-                    "note": "Die Adresse gilt oft nur wenige Stunden."}
+                    "note": "The URL is often valid for only a few hours."}
 
         return self._im_hintergrund("resolve_video", args, arbeit)
 
@@ -980,9 +980,9 @@ class McpBridge(QObject):
     def _t_download_urls(self, args):
         roh = args.get("items")
         if not isinstance(roh, list) or not roh:
-            raise ToolError("items muss eine nicht leere Liste sein")
+            raise ToolError("items must be a non-empty list")
         if len(roh) > 500:
-            raise ToolError("Höchstens 500 Einträge je Aufruf")
+            raise ToolError("At most 500 entries per call")
         items = [_eintrag(r) for r in roh]
 
         def arbeit(auftrag):
@@ -1037,8 +1037,10 @@ class McpBridge(QObject):
             "saved": anzahl["fertig"],
             "duplicates": anzahl["doppelt"],
             "failed": anzahl["fehler"] + anzahl["abbruch"],
-            "note": "Dateien tragen Zufallsnamen. „doppelt“ heisst: derselbe "
-                    "Inhalt lag schon vor, path zeigt das Original.",
+            "note": "Files have random names. Status \"fertig\" = saved, "
+                    "\"doppelt\" = duplicate: the same content already existed, "
+                    "path points to the original. \"fehler\" = failed, "
+                    "\"abbruch\" = cancelled.",
             "files": dateien,
         }
 
@@ -1046,12 +1048,12 @@ class McpBridge(QObject):
         leads = getattr(self.window, "mcp_last_leads", None) or \
             self.window.leads_page.leads
         if not leads:
-            raise ToolError("Keine Leads vorhanden — zuerst find_leads aufrufen "
-                            "oder auf der Leads-Seite suchen.")
+            raise ToolError("No leads available — call find_leads first "
+                            "or search on the Leads page.")
 
         art = (args.get("format") or "csv").lower()
         if art not in ("csv", "json"):
-            raise ToolError("format muss csv oder json sein")
+            raise ToolError("format must be csv or json")
 
         name = (args.get("filename") or "").strip()
         if not name:
@@ -1112,8 +1114,8 @@ class McpBridge(QObject):
         url = _pflicht(args, "url")
         seite = self.window.media_page
         if seite.scan_task.is_running():
-            raise ToolError("Auf der Medien-Seite läuft schon ein Scan — "
-                            "media_page_items zeigt den Stand.")
+            raise ToolError("A scan is already running on the Media page — "
+                            "media_page_items shows its progress.")
         frist = _wartezeit(args)
         zustand = {"fertig": False}
         alles = {"kind": "all", "limit": 1000}
@@ -1141,7 +1143,7 @@ class McpBridge(QObject):
         seite.start_scan()
         QTimer.singleShot(int(frist * 1000), lambda: beenden(dict(
             self._medienliste(alles),
-            hint="Läuft noch — mit media_page_items nachsehen.")))
+            hint="Still running — check with media_page_items.")))
 
     # ------------------------------------------------------------------
     # Protokoll
@@ -1161,7 +1163,7 @@ class McpBridge(QObject):
                 f.seek(max(0, groesse - self.LOG_LESEN_MAX))
                 roh = f.read()
         except OSError as e:
-            raise ToolError(f"Protokoll nicht lesbar: {e}")
+            raise ToolError(f"Log not readable: {e}")
 
         zeilen = roh.decode("utf-8", "replace").splitlines()
         if groesse > self.LOG_LESEN_MAX:
@@ -1180,7 +1182,7 @@ class McpBridge(QObject):
 def _pflicht(args, name):
     wert = (args or {}).get(name)
     if wert is None or (isinstance(wert, str) and not wert.strip()):
-        raise ToolError(f"Pflichtangabe fehlt: {name}")
+        raise ToolError(f"Required parameter missing: {name}")
     return wert.strip() if isinstance(wert, str) else wert
 
 
@@ -1188,7 +1190,7 @@ def _zahl(args, name, standard, kleinste, groesste):
     try:
         wert = int((args or {}).get(name, standard))
     except (TypeError, ValueError):
-        raise ToolError(f"{name} muss eine ganze Zahl sein")
+        raise ToolError(f"{name} must be an integer")
     return max(kleinste, min(wert, groesste))
 
 
@@ -1217,7 +1219,7 @@ def _js_json(ziel, script, rueckruf):
 def _pruefe_js(wert):
     """Die Klick-/Tipp-Skripte melden Misserfolg selbst zurück."""
     if isinstance(wert, dict) and wert.get("ok") is False:
-        raise ToolError(wert.get("reason", "Aktion fehlgeschlagen"))
+        raise ToolError(wert.get("reason", "Action failed"))
     return wert
 
 
@@ -1248,10 +1250,10 @@ def _eintrag(roh):
     if isinstance(roh, str):
         roh = {"url": roh}
     if not isinstance(roh, dict):
-        raise ToolError("Jeder Eintrag in items braucht mindestens eine url")
+        raise ToolError("Each entry in items needs at least a url")
     url = str(roh.get("url") or "").strip()
     if not url.startswith(("http://", "https://")):
-        raise ToolError(f"Keine gültige Adresse: {url[:80]}")
+        raise ToolError(f"Invalid URL: {url[:80]}")
 
     gewuenscht = str(roh.get("type") or "").lower()
     ext, art, _quelle = medientypen.bestimme(url, standard_art=gewuenscht or "video")

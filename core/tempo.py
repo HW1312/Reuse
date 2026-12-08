@@ -31,10 +31,10 @@ STUFEN = {
 }
 
 STUFEN_NAMEN = {
-    "langsam": "Langsam",
-    "mittel": "Mittel",
-    "schnell": "Schnell",
-    "voll": "Maximal",
+    "langsam": "Slow",
+    "mittel": "Medium",
+    "schnell": "Fast",
+    "voll": "Full",
 }
 
 STUFEN_REIHE = ("langsam", "mittel", "schnell", "voll")
@@ -278,11 +278,11 @@ def messen(sekunden=MESS_SEKUNDEN, abbruch=None, protokoll=None):
     # Eine Zahl daraus wäre reines Rauschen.
     if dauer < 0.3 or gelesen < 256 * 1024:
         if protokoll is not None:
-            protokoll("Bandbreite nicht messbar — es kamen zu wenige Daten an",
+            protokoll("Bandwidth could not be measured — too little data arrived",
                       "warning")
         return 0.0
 
     if protokoll is not None:
-        protokoll(f"Bandbreite gemessen über {MESS_VERBINDUNGEN} Verbindungen: "
+        protokoll(f"Bandwidth measured over {MESS_VERBINDUNGEN} connections: "
                   f"{gelesen / (1024 * 1024):.0f} MB in {dauer:.1f} s", "info")
     return gelesen / dauer

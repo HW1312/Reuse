@@ -74,7 +74,7 @@ class _Zeile(QWidget):
     def __init__(self, kennung, name, typ, parent=None):
         super().__init__(parent)
         self.kennung = kennung
-        self.name = name or "(ohne Namen)"
+        self.name = name or "(unnamed)"
         self.symbol = TYP_SYMBOL.get(typ, "image")
         self.status = "wartet"
         self.geladen = 0
@@ -96,12 +96,12 @@ class _Zeile(QWidget):
         reihe = hbox(self, margins=(0, 0, SP_2, 0), spacing=SP_1)
         reihe.addStretch(1)
         self.btn_wieder = IconButton(
-            "refresh", "Erneut versuchen — wenn möglich dort, wo es abbrach",
+            "refresh", "Retry — resuming where it stopped, if possible",
             size=14, on_click=lambda: self.wiederholen.emit(self.kennung))
         self.btn_wieder.hide()
         reihe.addWidget(self.btn_wieder)
         self.btn_ab = IconButton(
-            "x", "Nur diesen Download abbrechen — die übrigen laufen weiter",
+            "x", "Cancel only this download — the others continue",
             size=14, on_click=self._abbrechen_geklickt)
         reihe.addWidget(self.btn_ab)
 
@@ -183,7 +183,7 @@ class _Zeile(QWidget):
 
     def _stand_text(self):
         if self.status == "wartet":
-            return "wartet"
+            return "waiting"
         if self.status == "laeuft":
             teile = [f"{_menge(self.geladen)} / {_menge(self.gesamt)}"
                      if self.gesamt else _menge(self.geladen)]
@@ -194,11 +194,11 @@ class _Zeile(QWidget):
         if self.status == "fertig":
             return _menge(self.gesamt or self.geladen)
         if self.status == "doppelt":
-            return "war schon da"
+            return "already there"
         if self.status == "abbruch":
-            return (f"angehalten · {_menge(self.geladen)} liegen bereit"
-                    if self.geladen else "angehalten")
-        return "fehlgeschlagen"
+            return (f"paused · {_menge(self.geladen)} downloaded"
+                    if self.geladen else "paused")
+        return "failed"
 
     def _stand_farbe(self, c):
         if self.status == "fehler":
@@ -347,14 +347,14 @@ class DownloadWindow(RahmenlosMixin, QWidget):
         self.lbl_ziel.setToolTip(self._ziel)
         reihe.addWidget(self.lbl_ziel, 1)
 
-        self.btn_pin = IconButton("pin", "Immer im Vordergrund")
+        self.btn_pin = IconButton("pin", "Always on top")
         self.btn_pin.setCheckable(True)
         self.btn_pin.toggled.connect(self._top_umschalten)
         reihe.addWidget(self.btn_pin)
-        reihe.addWidget(IconButton("minus", "Minimieren", on_click=self.showMinimized))
-        self.btn_max = IconButton("maximize", "Vollbild", on_click=self.toggle_maximized)
+        reihe.addWidget(IconButton("minus", "Minimize", on_click=self.showMinimized))
+        self.btn_max = IconButton("maximize", "Maximize", on_click=self.toggle_maximized)
         reihe.addWidget(self.btn_max)
-        reihe.addWidget(IconButton("x", "Schliessen", on_click=self.close))
+        reihe.addWidget(IconButton("x", "Close", on_click=self.close))
         return kopf
 
     def _liste(self):
@@ -378,15 +378,15 @@ class DownloadWindow(RahmenlosMixin, QWidget):
         lay.addWidget(self.lbl_stand)
 
         reihe = hbox(spacing=SP_2)
-        self.btn_ordner = Button("Ordner öffnen", "folder", variant="ghost",
+        self.btn_ordner = Button("Open folder", "folder", variant="ghost",
                                  on_click=self._ordner_oeffnen)
         reihe.addWidget(self.btn_ordner)
         reihe.addStretch(1)
-        self.btn_alle = Button("Fehlgeschlagene wiederholen", "refresh",
+        self.btn_alle = Button("Retry failed", "refresh",
                                on_click=self._alle_wiederholen)
         self.btn_alle.setEnabled(False)
         reihe.addWidget(self.btn_alle)
-        self.btn_schluss = Button("Abbrechen", "stop", variant="danger",
+        self.btn_schluss = Button("Cancel", "stop", variant="danger",
                                   on_click=self._abbrechen_oder_zu)
         reihe.addWidget(self.btn_schluss)
         lay.addLayout(reihe)
@@ -416,7 +416,7 @@ class DownloadWindow(RahmenlosMixin, QWidget):
     def lauf_fortsetzen(self):
         """Ein Lauf hat begonnen — auch der zweite nach einem Wiederholen."""
         self._laeuft = True
-        self.btn_schluss.setText("Abbrechen")
+        self.btn_schluss.setText("Cancel")
         self.btn_schluss.set_icon_name("stop")
         self.btn_schluss.set_variant("danger")
         self.btn_schluss.apply_palette(self._colors)
@@ -465,7 +465,7 @@ class DownloadWindow(RahmenlosMixin, QWidget):
                 zeile.uebernehmen({"status": "abbruch"})
                 self._schmutzig.add(kennung)
 
-        self.btn_schluss.setText("Schliessen")
+        self.btn_schluss.setText("Close")
         self.btn_schluss.set_icon_name("x")
         self.btn_schluss.set_variant(None)
         self.btn_schluss.apply_palette(self._colors)
@@ -497,14 +497,14 @@ class DownloadWindow(RahmenlosMixin, QWidget):
                 tempo_gesamt += zeile.tempo
 
         gesamt = len(self._zeilen)
-        teile = [f"{fertig} von {gesamt} geladen"]
+        teile = [f"{fertig} of {gesamt} downloaded"]
         if gescheitert:
-            teile.append(f"{gescheitert} fehlgeschlagen")
+            teile.append(f"{gescheitert} failed")
         takt = _tempo(tempo_gesamt)
         if takt and self._laeuft:
             teile.append(takt)
         if not self._laeuft and not offen:
-            teile.append("fertig" if not gescheitert else "beendet")
+            teile.append("done" if not gescheitert else "finished")
         self.lbl_stand.setText(" · ".join(teile))
         self.btn_alle.setEnabled(bool(gescheitert))
 
@@ -562,7 +562,7 @@ class DownloadWindow(RahmenlosMixin, QWidget):
 
     def _maximiert_geaendert(self, maximiert):
         self.btn_max.set_icon_name("restore" if maximiert else "maximize")
-        self.btn_max.setToolTip("Verkleinern" if maximiert else "Vollbild")
+        self.btn_max.setToolTip("Restore" if maximiert else "Maximize")
         self.setProperty("maximiert", "true" if maximiert else "false")
         self.style().unpolish(self)
         self.style().polish(self)

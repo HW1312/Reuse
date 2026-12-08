@@ -394,7 +394,7 @@ class KachelAnsicht(QListWidget):
         self.blockSignals(True)
         try:
             eintrag.setData(GELADEN, str(pfad))
-            eintrag.setToolTip(f"Schon geladen: {pfad}\n{eintrag.data(ADRESSE)}")
+            eintrag.setToolTip(f"Already downloaded: {pfad}\n{eintrag.data(ADRESSE)}")
         finally:
             self.blockSignals(False)
 

@@ -1,6 +1,6 @@
 // ==UserScript==
-// @name         Bild-Enthüller
-// @description  Löst Lazy-Loading auf: data-src, srcset, noscript-Fallbacks und Hintergrundbilder werden zu echten Bildquellen.
+// @name         Image revealer
+// @description  Resolves lazy loading: data-src, srcset, noscript fallbacks and background images become real image sources.
 // @version      1.0
 // @author       Reuse
 // @icon         image
@@ -164,7 +164,7 @@
 
     if (enthuellt > 0 && !gemeldet) {
       gemeldet = true;
-      hinweis(enthuellt + " Bilder enthüllt");
+      hinweis(enthuellt + " images revealed");
     }
   }
 

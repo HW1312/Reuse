@@ -56,9 +56,9 @@ class GooglePlacesProvider(Provider):
     rang = 40
     seiten = 3
     standard = False
-    beschreibung = ("Kostenpflichtig, braucht einen API-Schlüssel. Sehr gute "
-                    "Abdeckung weltweit, mit Bewertung und Telefonnummer. "
-                    "Ein Abruf liefert bis zu 20 Betriebe.")
+    beschreibung = ("Paid, requires an API key. Very good worldwide "
+                    "coverage, with rating and phone number. "
+                    "One request returns up to 20 businesses.")
 
     def anwendbar(self, auftrag):
         """Ohne Schlüssel gar nicht erst antreten.
@@ -125,8 +125,8 @@ class GooglePlacesProvider(Provider):
             anfrage["pageToken"] = weiter
 
         if abrufe:
-            auftrag.log(f"Google Places: {abrufe} kostenpflichtige Abfragen "
-                        f"(je bis {SEITE_MAX} Betriebe).", "info")
+            auftrag.log(f"Google Places: {abrufe} paid requests "
+                        f"(up to {SEITE_MAX} businesses each).", "info")
 
     @staticmethod
     def _fehlertext(res):
@@ -136,11 +136,11 @@ class GooglePlacesProvider(Provider):
         except Exception:
             fehler = ""
         if res.status_code in (401, 403):
-            return (f"Schlüssel abgelehnt ({res.status_code}). Prüfe in der Google "
-                    f"Cloud Console, ob die Places API aktiviert und ein "
-                    f"Abrechnungskonto hinterlegt ist. {fehler}".strip())
+            return (f"Key rejected ({res.status_code}). Check in the Google "
+                    f"Cloud Console that the Places API is enabled and a "
+                    f"billing account is set up. {fehler}".strip())
         if res.status_code == 400:
-            return f"Anfrage abgelehnt (400). {fehler}".strip()
+            return f"Request rejected (400). {fehler}".strip()
         return f"HTTP {res.status_code}. {fehler}".strip()
 
     def _lesen(self, eintrag):

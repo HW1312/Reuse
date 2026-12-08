@@ -38,7 +38,7 @@ def zeitform(zeitstempel):
         return time.strftime("%H:%M", wann)
     gestern = time.localtime(time.time() - 86400)
     if tag == time.strftime("%Y%m%d", gestern):
-        return "gestern " + time.strftime("%H:%M", wann)
+        return "yesterday " + time.strftime("%H:%M", wann)
     if wann.tm_year == heute.tm_year:
         return time.strftime("%d.%m.", wann) + " " + time.strftime("%H:%M", wann)
     return time.strftime("%d.%m.%Y", wann)
@@ -69,16 +69,16 @@ class SearchRow(QFrame):
         self.lbl_titel.setMinimumWidth(10)      # sonst diktiert der Text die Breite
         lay.addWidget(self.lbl_titel)
 
-        teile = [zeitform(kopf.get("zeit")), f"{kopf.get('anzahl', 0)} Firmen"]
+        teile = [zeitform(kopf.get("zeit")), f"{kopf.get('anzahl', 0)} companies"]
         self.lbl_meta = Label(" · ".join(x for x in teile if x))
         self.lbl_meta.setObjectName("searchRowMeta")
         lay.addWidget(self.lbl_meta)
 
         self.setToolTip(
-            f"{titel}\n{zeitform(kopf.get('zeit'))} · {kopf.get('anzahl', 0)} Firmen\n"
-            f"{kopf.get('mit_telefon', 0)} mit Telefon · {kopf.get('mit_email', 0)} mit E-Mail · "
-            f"{kopf.get('mit_bewertung', 0)} mit Bewertung\n\n"
-            "Klicken lädt dieses Ergebnis · Rechtsklick zum Löschen")
+            f"{titel}\n{zeitform(kopf.get('zeit'))} · {kopf.get('anzahl', 0)} companies\n"
+            f"{kopf.get('mit_telefon', 0)} with phone · {kopf.get('mit_email', 0)} with email · "
+            f"{kopf.get('mit_bewertung', 0)} with rating\n\n"
+            "Click to load this result · Right-click to delete")
 
     def resizeEvent(self, event):
         # Qt kürzt von sich aus nicht, sondern schneidet hart ab. „Zahnarzt ·
@@ -95,9 +95,9 @@ class SearchRow(QFrame):
 
     def _menu(self, pos):
         menu = QMenu(self)
-        menu.addAction("Ergebnis laden", lambda: self.geklickt.emit(self.eintrag_id))
+        menu.addAction("Load result", lambda: self.geklickt.emit(self.eintrag_id))
         menu.addSeparator()
-        menu.addAction("Aus dem Verlauf löschen", lambda: self.entfernen.emit(self.eintrag_id))
+        menu.addAction("Delete from history", lambda: self.entfernen.emit(self.eintrag_id))
         menu.exec(self.mapToGlobal(pos))
 
     def apply_palette(self, colors):
@@ -118,16 +118,16 @@ class SearchHistoryList(QWidget):
         self._lay = vbox(self, margins=(0, 0, 0, 0), spacing=SP_1)
 
         kopf = hbox(spacing=SP_2)
-        self.lbl_section = section_label("Letzte Suchen")
+        self.lbl_section = section_label("Recent searches")
         kopf.addWidget(self.lbl_section)
         kopf.addStretch(1)
-        self.btn_clear = IconButton("trash", "Ganzen Suchverlauf löschen", size=14,
+        self.btn_clear = IconButton("trash", "Clear entire search history", size=14,
                                     on_click=self._alles_loeschen)
         self.btn_clear.setObjectName("sidebarToggle")
         kopf.addWidget(self.btn_clear)
         self._lay.addLayout(kopf)
 
-        self.lbl_leer = Label("Noch keine Suche gespeichert.", role="hint")
+        self.lbl_leer = Label("No saved searches yet.", role="hint")
         self.lbl_leer.setWordWrap(True)
         self._lay.addWidget(self.lbl_leer)
 

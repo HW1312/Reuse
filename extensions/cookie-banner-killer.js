@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Cookie-Banner-Killer
-// @description  Entfernt Consent-Overlays und löst die Scroll-Sperre. Klickt nichts an, sondern räumt nur weg.
+// @description  Removes consent overlays and releases the scroll lock. Clicks nothing, only clears things away.
 // @version      1.0
 // @author       Reuse
 // @icon         cookie

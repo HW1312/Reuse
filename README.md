@@ -123,7 +123,7 @@ Settings and caches are written next to the project when run from source, or to 
 
 ## Notes
 
-- The user interface and code comments are currently in **German**. Translations are welcome.
+- Code comments are mostly in German; the interface and all docs are in English.
 - Windows is the primary platform; other systems may work from source but are untested.
 
 ## Responsible use

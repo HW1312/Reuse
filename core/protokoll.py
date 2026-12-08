@@ -129,10 +129,10 @@ def _ersetzen(treffer):
         roh = roh[:-1]
 
     if art == "daten":
-        return "[DATEN-URL]" + nachlauf
+        return "[DATA-URL]" + nachlauf
 
     if art == "datei":
-        return f"[DATEI {_kuerzel(roh)}{_endung_von(roh)}]" + nachlauf
+        return f"[FILE {_kuerzel(roh)}{_endung_von(roh)}]" + nachlauf
 
     teile = _ADRESSE.match(roh)
     if teile is None:                       # „www.…" ohne Schema
@@ -247,9 +247,9 @@ def _kopfzeilen():
     return [
         f"{APP_NAME} {APP_VERSION}",
         f"Start: {time.strftime('%Y-%m-%d %H:%M:%S')}",
-        f"Python {sys.version.split()[0]} auf {sys.platform}"
-        + (" (gepackt)" if is_frozen() else " (Quellbetrieb)"),
-        f"Datenordner: {data_dir()}",
+        f"Python {sys.version.split()[0]} on {sys.platform}"
+        + (" (packaged)" if is_frozen() else " (from source)"),
+        f"Data folder: {data_dir()}",
         "-" * 70,
     ]
 
@@ -260,7 +260,7 @@ def beenden():
     with _sperre:
         if _datei is None:
             return
-        _ablegen(time.strftime("%H:%M:%S"), "ende", "info", "Programm beendet")
+        _ablegen(time.strftime("%H:%M:%S"), "ende", "info", "Program exited")
         try:
             _datei.close()
         except (OSError, ValueError):

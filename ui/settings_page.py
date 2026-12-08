@@ -100,29 +100,29 @@ class SettingsPage(QWidget):
         self.tabs.addTab(self._reiter([self._card_reach(), self._card_rendering(),
                                        self._card_profile()]), "Scan")
         self.tabs.addTab(self._reiter([self._card_auto_filter(), self._card_limits(),
-                                       self._card_custom_filter()]), "Filter")
+                                       self._card_custom_filter()]), "Filters")
         # Eigener Reiter: die Liste lebt von Höhe. Zusammen mit den anderen
         # Filterkarten lag ihr Eingabefeld unter der Kante.
-        self.tabs.addTab(self._reiter([self._card_blacklist()], dehnbar=0), "Blacklist")
+        self.tabs.addTab(self._reiter([self._card_blacklist()], dehnbar=0), "Blocklist")
         self.tabs.addTab(self._reiter([self._card_lead_quellen(),
                                        self._card_lead_anreichern(),
                                        self._card_lead_score()]), "Leads")
         self.tabs.addTab(self._reiter([self._card_cache(), self._card_lead_cache()]),
-                         "Zwischenspeicher")
+                         "Cache")
         self.helfer_karte = HelferKarte(self.ctx)
-        self.tabs.addTab(self._reiter([self.helfer_karte]), "Helfer")
+        self.tabs.addTab(self._reiter([self.helfer_karte]), "Helpers")
         self.tabs.addTab(self._reiter([self._card_appearance(), self._card_stream_proof()]),
-                         "Erscheinungsbild")
+                         "Appearance")
         root.addWidget(self.tabs, 1)
 
         buttons = hbox(spacing=SP_2)
-        self.btn_reset = Button("Standard wiederherstellen", "rotate-ccw", on_click=self._reset)
+        self.btn_reset = Button("Restore defaults", "rotate-ccw", on_click=self._reset)
         buttons.addWidget(self.btn_reset)
         buttons.addStretch(1)
         self.lbl_status = Label("", role="hint")
         buttons.addWidget(self.lbl_status)
-        buttons.addWidget(Button("Verwerfen", "rotate-ccw", on_click=self.reload))
-        buttons.addWidget(Button("Speichern", "save", variant="primary", on_click=self._save))
+        buttons.addWidget(Button("Discard", "rotate-ccw", on_click=self.reload))
+        buttons.addWidget(Button("Save", "save", variant="primary", on_click=self._save))
         root.addLayout(buttons)
 
     def _reiter(self, karten, dehnbar=None):
@@ -170,7 +170,7 @@ class SettingsPage(QWidget):
     # ------------------------------------------------------------------
 
     def _card_reach(self):
-        card = Card("Reichweite & Tempo", padding=SP_4, spacing=SP_3)
+        card = Card("Reach & speed", padding=SP_4, spacing=SP_3)
         # Die Stufe unter 1 ist „unbegrenzt" (gespeichert als 0, gezeigt als ∞) —
         # die Obergrenze braucht das Feld nur, weil Qt eine verlangt.
         self.spn_depth = self._spin(TIEFE_UNBEGRENZT, 999)
@@ -179,13 +179,13 @@ class SettingsPage(QWidget):
         self._tiefe_tooltip(self.spn_depth.value())
         self.spn_threads = self._spin(1, 32)
 
-        self._labeled(card.body_layout, "Scan-Tiefe", self.spn_depth,
-                      "1 = nur die angegebene Seite · 2 = zusätzlich alle Unterseiten davon · "
-                      "∞ = ohne Grenze (eine Stufe unter 1)")
-        self._labeled(card.body_layout, "Parallele Threads", self.spn_threads,
-                      "Gilt für Downloads, das Lesen der Auflösungen und die Lead-Recherche. "
-                      "Mehr Threads sind schneller, belasten aber das Ziel stärker. "
-                      "Wie viele Seiten gleichzeitig gerendert werden, steht darunter")
+        self._labeled(card.body_layout, "Scan depth", self.spn_depth,
+                      "1 = only the given page · 2 = plus all of its subpages · "
+                      "∞ = no limit (one step below 1)")
+        self._labeled(card.body_layout, "Parallel threads", self.spn_threads,
+                      "Applies to downloads, reading resolutions and lead research. "
+                      "More threads are faster but put more load on the target. "
+                      "How many pages render at once is set below")
         return card
 
     def _tiefe_tooltip(self, wert):
@@ -196,17 +196,17 @@ class SettingsPage(QWidget):
         kein natürliches Ende gibt.
         """
         if wert <= TIEFE_UNBEGRENZT:
-            text = ("∞ — unbegrenzte Scan-Tiefe\n"
-                    "Gecrawlt wird Ebene um Ebene weiter, bis keine neuen\n"
-                    "Unterseiten mehr auftauchen. Die Seite selbst wird dabei nie\n"
-                    "verlassen, und keine Unterseite wird zweimal besucht.\n"
-                    "Bei endlosen Listen (Seite 1, 2, 3 …) endet der Scan nicht von\n"
-                    "selbst — dann Stopp drücken, Gefundenes bleibt in der Liste.")
+            text = ("∞ — unlimited scan depth\n"
+                    "Crawls level by level until no new subpages\n"
+                    "turn up. The site itself is never left,\n"
+                    "and no subpage is visited twice.\n"
+                    "With endless lists (page 1, 2, 3 …) the scan does not end\n"
+                    "on its own — press Stop; what was found stays in the list.")
         elif wert == 1:
-            text = "1 — nur die angegebene Seite\nEine Stufe tiefer: ∞ (unbegrenzt)"
+            text = "1 — only the given page\nOne step lower: ∞ (unlimited)"
         else:
-            text = (f"{wert} — die Seite und ihre Unterseiten bis Ebene {wert}\n"
-                    "Unter 1: ∞ (unbegrenzt)")
+            text = (f"{wert} — the page and its subpages down to level {wert}\n"
+                    "Below 1: ∞ (unlimited)")
         self.spn_depth.setToolTip(text)
 
     def _card_profile(self):
@@ -217,15 +217,15 @@ class SettingsPage(QWidget):
         still verdreifacht und nirgends auftaucht, wäre dieselbe Falle wie ein
         vergessenes Sperrmuster.
         """
-        card = Card("Gemerkte Scan-Profile", padding=SP_4, spacing=SP_3)
+        card = Card("Saved scan profiles", padding=SP_4, spacing=SP_3)
         card.add(Label(
-            'Je Seite können Tiefe, JavaScript-Rendering und Medienarten '
-            'abweichen. Angelegt werden Profile über den Knopf „Profil" auf der '
-            'Medien-Seite; hier lassen sie sich nachsehen und entfernen.',
+            'Depth, JS rendering and media types can differ per site. '
+            'Profiles are created with the "Profile" button on the '
+            'Media page; here you can review and remove them.',
             role="hint", wrap=True))
 
         self.tab_profile = QTableWidget(0, 2)
-        self.tab_profile.setHorizontalHeaderLabels(["Seite", "Weicht ab"])
+        self.tab_profile.setHorizontalHeaderLabels(["Site", "Overrides"])
         self.tab_profile.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.tab_profile.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.tab_profile.setSelectionMode(QAbstractItemView.ExtendedSelection)
@@ -242,7 +242,7 @@ class SettingsPage(QWidget):
 
         zeile = hbox(spacing=SP_2)
         zeile.addStretch(1)
-        zeile.addWidget(Button("Ausgewählte entfernen", "trash",
+        zeile.addWidget(Button("Remove selected", "trash",
                                on_click=self._profil_entfernen))
         card.add_layout(zeile)
         return card
@@ -254,9 +254,9 @@ class SettingsPage(QWidget):
             p = profile[wirt] or {}
             teile = []
             if "depth" in p:
-                teile.append(f"Tiefe {tiefe_text(p['depth'])}")
+                teile.append(f"Depth {tiefe_text(p['depth'])}")
             if "render" in p:
-                teile.append("JS an" if p["render"] else "JS aus")
+                teile.append("JS on" if p["render"] else "JS off")
             if p.get("scan_types"):
                 teile.append(", ".join(p["scan_types"]))
             zeile = self.tab_profile.rowCount()
@@ -280,127 +280,127 @@ class SettingsPage(QWidget):
         self._profile_zeigen(self.settings)
 
     def _card_rendering(self):
-        card = Card("JavaScript-Rendering", padding=SP_4, spacing=SP_3)
-        card.add(Label("Gilt nur, wenn auf der Medien-Seite „JavaScript-Rendering“ "
-                       "eingeschaltet ist — sonst wird die Seite schlicht abgerufen.",
+        card = Card("JS rendering", padding=SP_4, spacing=SP_3)
+        card.add(Label("Only applies when “JS rendering” is turned on on the Media "
+                       "page — otherwise the page is simply fetched.",
                        role="hint", wrap=True))
 
         self.spn_scroll = self._spin(0, 100)
-        self._labeled(card.body_layout, "Nachlade-Runden", self.spn_scroll,
-                      "So oft wird gescrollt und „Mehr laden“ gedrückt, bevor gelesen "
-                      "wird. 0 schaltet das Nachladen ab. Bei Endlos-Feeds bestimmt "
-                      "diese Zahl, wo Schluss ist")
+        self._labeled(card.body_layout, "Load-more rounds", self.spn_scroll,
+                      "How often to scroll and press “Load more” before reading. "
+                      "0 turns loading more off. On endless feeds this number "
+                      "decides where to stop")
 
         self.spn_page_timeout = self._spin(5, 120, 92, " s")
-        self._labeled(card.body_layout, "Zeitgrenze je Seite", self.spn_page_timeout,
-                      "Notbremse: So lange darf eine Seite höchstens laden und "
-                      "nachladen. Danach wird mit dem gelesen, was bis dahin da ist — "
-                      "statt ewig zu warten")
+        self._labeled(card.body_layout, "Time limit per page", self.spn_page_timeout,
+                      "Emergency brake: the longest a page may load and load more. "
+                      "After that, whatever is there gets read — "
+                      "instead of waiting forever")
 
         card.add(divider())
 
-        self.chk_pool = QCheckBox("Mehrere Seiten gleichzeitig rendern")
+        self.chk_pool = QCheckBox("Render several pages at once")
         card.add(self.chk_pool)
         self.spn_browsers = self._spin(2, 8)
-        self._labeled(card.body_layout, "Anzahl Render-Browser", self.spn_browsers,
-                      "Gestartet werden sie erst, wenn wirklich mehrere Seiten "
-                      "gleichzeitig anstehen")
+        self._labeled(card.body_layout, "Number of render browsers", self.spn_browsers,
+                      "They are only started when several pages are actually "
+                      "waiting at once")
         card.add(Label(
-            "⚠ Nur ab Scan-Tiefe 2 wirksam — eine einzelne Seite baut immer ein Browser "
-            "allein auf, dort bringt die Einstellung nichts. Jeder zusätzliche Browser "
-            "braucht 200–300 MB Arbeitsspeicher und eigene Rechenzeit, und die Zielseite "
-            "bekommt entsprechend mehr Anfragen gleichzeitig. Zu viele für den Rechner, "
-            "und jede einzelne Seite wird langsamer statt schneller. Abbrechen dauert "
-            "damit auch einen Moment länger. Im Zweifel bei 3 lassen.",
+            "⚠ Only takes effect from scan depth 2 — a single page is always built by one "
+            "browser alone, so the setting does nothing there. Each extra browser "
+            "needs 200–300 MB of RAM and its own CPU time, and the target site "
+            "gets that many more requests at once. Too many for the computer, "
+            "and every single page gets slower instead of faster. Stopping also "
+            "takes a moment longer. If in doubt, leave it at 3.",
             role="hint", wrap=True))
 
         card.add(divider())
 
         self.chk_block_images = QCheckBox(
-            "Bilddaten nicht laden  (schneller und sparsamer)")
+            "Don't load image data  (faster and leaner)")
         card.add(self.chk_block_images)
-        card.add(Label("Für den Scan zählen nur die Adressen — die stehen im Seitentext, "
-                       "lange bevor ein Bild geladen ist. Sehr wenige Seiten hängen ihr "
-                       "Nachladen aber am fertig geladenen Bild und liefern dann weniger. "
-                       "Wirkt erst beim nächsten Scan.", role="hint", wrap=True))
+        card.add(Label("The scan only needs the addresses — they are in the page text "
+                       "long before an image has loaded. A very few sites tie their "
+                       "loading more to fully loaded images and then return less. "
+                       "Takes effect from the next scan.", role="hint", wrap=True))
 
         self.chk_block_ads = QCheckBox(
-            "Werbung und Tracker nicht laden  (schnellerer Seitenaufbau)")
+            "Don't load ads and trackers  (faster page loads)")
         card.add(self.chk_block_ads)
-        card.add(Label("Der Render-Browser lädt nichts von bekannten Werbe-, Tracker- und "
-                       "Mining-Domains — dieselben Listen wie im eingebauten Browser. "
-                       "Werbevideos landen dann auch nicht mehr in der Trefferliste. "
-                       "Findet eine Seite plötzlich weniger, hier probehalber "
-                       "ausschalten.", role="hint", wrap=True))
+        card.add(Label("The render browser loads nothing from known ad, tracker and "
+                       "mining domains — the same lists as in the built-in browser. "
+                       "Ad videos then no longer end up in the results either. "
+                       "If a site suddenly finds less, try turning this "
+                       "off.", role="hint", wrap=True))
 
         card.add(divider())
         self.chk_chrome_tarnung = QCheckBox(
-            "HTTP-Abrufe mit Chrome-Fingerabdruck  (weniger Sperren durch Bot-Schutz)")
+            "HTTP requests with Chrome fingerprint  (fewer bot-protection blocks)")
         card.add(self.chk_chrome_tarnung)
-        card.add(Label("Auch ohne Render-Browser baut der Scanner die Verbindung so auf "
-                       "wie Chrome. Seiten mit Cloudflare & Co. lehnen ihn dann seltener "
-                       "ab. Braucht das Paket curl_cffi — fehlt es, wird wie bisher "
-                       "geladen.", role="hint", wrap=True))
+        card.add(Label("Even without a render browser, the scanner connects the way "
+                       "Chrome does. Sites behind Cloudflare & co. then reject it less "
+                       "often. Needs the curl_cffi package — without it, loading works "
+                       "as before.", role="hint", wrap=True))
 
         self.chk_pool.toggled.connect(self.spn_browsers.setEnabled)
         return card
 
     def _card_auto_filter(self):
-        card = Card("Automatisch aussortieren", padding=SP_4, spacing=SP_2)
-        self.chk_junk = QCheckBox("Favicons, Logos und UI-Icons")
-        self.chk_svg = QCheckBox("SVG-Dateien  (Vektorgrafiken: Icons, Logos, Illustrationen)")
+        card = Card("Filter out automatically", padding=SP_4, spacing=SP_2)
+        self.chk_junk = QCheckBox("Favicons, logos and UI icons")
+        self.chk_svg = QCheckBox("SVG files  (vector graphics: icons, logos, illustrations)")
         card.add(self.chk_junk)
         card.add(self.chk_svg)
-        card.add(Label("Erkannt wird am Dateinamen und am Pfad. Was hier durchfällt, "
-                       "taucht in der Trefferliste gar nicht auf.", role="hint", wrap=True))
+        card.add(Label("Detected by file name and path. Whatever is filtered here "
+                       "never shows up in the results.", role="hint", wrap=True))
 
         card.add(divider())
-        self.chk_thumbs = QCheckBox("Vorschaubilder in Originalgrösse auflösen")
+        self.chk_thumbs = QCheckBox("Resolve thumbnails to full size")
         card.add(self.chk_thumbs)
-        card.add(Label("Aus foto-150x150.jpg wird foto.jpg — der Scan nimmt dann die "
-                       "Originaldatei statt der verkleinerten Vorschau.",
+        card.add(Label("photo-150x150.jpg becomes photo.jpg — the scan then takes the "
+                       "original file instead of the scaled-down preview.",
                        role="hint", wrap=True))
 
         card.add(divider())
-        self.chk_webp_gif = QCheckBox("WebP-Dateien als GIFs führen")
+        self.chk_webp_gif = QCheckBox("Treat WebP files as GIFs")
         card.add(self.chk_webp_gif)
-        card.add(Label("Ob ein WebP animiert ist, steht erst fest, wenn die Datei "
-                       "gemessen wurde — bis dahin gilt es als Bild. Auf Seiten, die "
-                       "ausschliesslich bewegte WebP zeigen, steht deshalb erst einmal "
-                       "die ganze Liste unter „Bilder“. Angehakt zählen sie von Anfang "
-                       "an zu den GIFs und landen auch dort im Zielordner. Für den "
-                       "Normalfall aus lassen: die meisten WebP im Netz sind Standbilder.",
+        card.add(Label("Whether a WebP is animated is only known once the file "
+                       "has been measured — until then it counts as an image. On sites "
+                       "that only show animated WebP, the whole list therefore starts "
+                       "out under “Images”. When checked, they count as GIFs from the "
+                       "start and go to the GIF folder too. Leave off "
+                       "normally: most WebP files on the web are still images.",
                        role="hint", wrap=True))
 
         card.add(divider())
-        self.chk_beste_variante = QCheckBox("Nur die grösste Auflösung je Datei listen")
+        self.chk_beste_variante = QCheckBox("List only the largest resolution per file")
         card.add(self.chk_beste_variante)
-        card.add(Label("Viele Seiten hängen dieselbe Datei mehrfach ein: clip_1280.mp4, "
-                       "clip_640.mp4, clip_480.mp4. Angehakt steht davon nur clip_1280.mp4 "
-                       "in der Liste. Erkannt wird die Grösse am Ende des Dateinamens "
-                       "(1280, 720p, 1920x1080, hd) — Dateien ohne solche Angabe bleiben "
-                       "immer stehen.", role="hint", wrap=True))
+        card.add(Label("Many sites embed the same file several times: clip_1280.mp4, "
+                       "clip_640.mp4, clip_480.mp4. When checked, only clip_1280.mp4 "
+                       "is listed. The size is read from the end of the file name "
+                       "(1280, 720p, 1920x1080, hd) — files without one always "
+                       "stay.", role="hint", wrap=True))
         return card
 
     def _card_custom_filter(self):
-        card = Card("Eigene Dateinamen ausfiltern", padding=SP_4, spacing=SP_3)
-        self.chk_custom_names = QCheckBox("Dateien mit diesen Namen überspringen")
+        card = Card("Filter out custom file names", padding=SP_4, spacing=SP_3)
+        self.chk_custom_names = QCheckBox("Skip files with these names")
         card.add(self.chk_custom_names)
         card.add(Label(
-            "Mehrere Namen durch Komma oder Zeilenumbruch trennen. Ein Teilstück genügt: "
-            "„banner“ trifft auch banner-2024.jpg. Platzhalter sind erlaubt, "
-            "z. B. header-*.png.", role="hint", wrap=True))
+            "Separate names with commas or line breaks. A part is enough: "
+            "“banner” also matches banner-2024.jpg. Wildcards are allowed, "
+            "e.g. header-*.png.", role="hint", wrap=True))
 
         self.txt_custom_names = QPlainTextEdit()
-        self.txt_custom_names.setPlaceholderText("banner, header-*.png\nteam-foto")
+        self.txt_custom_names.setPlaceholderText("banner, header-*.png\nteam-photo")
         self.txt_custom_names.setFixedHeight(96)
         card.add(self.txt_custom_names)
 
         row = hbox(spacing=SP_2)
-        self.lbl_custom_count = Label("0 Namen", role="hint")
+        self.lbl_custom_count = Label("0 names", role="hint")
         row.addWidget(self.lbl_custom_count)
         row.addStretch(1)
-        row.addWidget(Button("Liste leeren", "trash",
+        row.addWidget(Button("Clear list", "trash",
                              on_click=lambda: self.txt_custom_names.setPlainText("")))
         card.add_layout(row)
 
@@ -410,11 +410,11 @@ class SettingsPage(QWidget):
 
     def _update_custom_count(self):
         namen = parse_filter_names(self.txt_custom_names.toPlainText())
-        self.lbl_custom_count.setText(f"{len(namen)} Namen" if len(namen) != 1 else "1 Name")
+        self.lbl_custom_count.setText(f"{len(namen)} names" if len(namen) != 1 else "1 name")
 
     def _card_limits(self):
-        card = Card("Mindestgrössen", padding=SP_4, spacing=SP_3)
-        card.add(Label("Kleinere Dateien gelten als Platzhalter und werden in der Vorschau markiert.",
+        card = Card("Minimum sizes", padding=SP_4, spacing=SP_3)
+        card.add(Label("Smaller files count as placeholders and are marked in the preview.",
                        role="hint", wrap=True))
 
         def size_row(title):
@@ -427,21 +427,21 @@ class SettingsPage(QWidget):
             row.addWidget(kb)
             return row, kb
 
-        row_img, self.spn_img_kb = size_row("Bilder")
+        row_img, self.spn_img_kb = size_row("Images")
         self.spn_img_w = self._spin(0, 10000, 100, " px")
         self.spn_img_h = self._spin(0, 10000, 100, " px")
-        row_img.addWidget(Label("Breite", role="hint"))
+        row_img.addWidget(Label("Width", role="hint"))
         row_img.addWidget(self.spn_img_w)
-        row_img.addWidget(Label("Höhe", role="hint"))
+        row_img.addWidget(Label("Height", role="hint"))
         row_img.addWidget(self.spn_img_h)
         card.add_layout(row_img)
 
         row_gif, self.spn_gif_kb = size_row("GIFs")
         self.spn_gif_w = self._spin(0, 10000, 100, " px")
         self.spn_gif_h = self._spin(0, 10000, 100, " px")
-        row_gif.addWidget(Label("Breite", role="hint"))
+        row_gif.addWidget(Label("Width", role="hint"))
         row_gif.addWidget(self.spn_gif_w)
-        row_gif.addWidget(Label("Höhe", role="hint"))
+        row_gif.addWidget(Label("Height", role="hint"))
         row_gif.addWidget(self.spn_gif_h)
         card.add_layout(row_gif)
 
@@ -454,12 +454,12 @@ class SettingsPage(QWidget):
     # ------------------------------------------------------------------
 
     def _card_lead_quellen(self):
-        card = Card("Quellen der Lead-Suche", padding=SP_4, spacing=SP_3)
+        card = Card("Lead search sources", padding=SP_4, spacing=SP_3)
         card.add(Label(
-            "Die Quellen laufen in dieser Reihenfolge: erst die Branchenverzeichnisse "
-            "des Landes, dann OpenStreetMap, zuletzt die Web-Suche als Auffangnetz. "
-            "Sobald genug Firmen zusammen sind, hört die Suche auf — die späteren "
-            "Quellen kosten also nichts, solange die früheren liefern.",
+            "Sources run in this order: first the country's business directories, "
+            "then OpenStreetMap, finally web search as a safety net. "
+            "Once enough companies are found, the search stops — so later "
+            "sources cost nothing as long as earlier ones deliver.",
             role="hint", wrap=True))
 
         # Die Liste wird aus der Registry gebaut und nicht hier aufgezählt:
@@ -477,20 +477,20 @@ class SettingsPage(QWidget):
             self._quellen_checks[klasse.id] = chk
 
         self.cmb_lead_takt = QComboBox()
-        for text, wert in (("Zügig  (kann Sperren auslösen)", 0.6),
+        for text, wert in (("Fast  (may trigger blocks)", 0.6),
                            ("Normal", 1.0),
-                           ("Schonend", 2.0),
-                           ("Sehr schonend", 3.0)):
+                           ("Gentle", 2.0),
+                           ("Very gentle", 3.0)):
             self.cmb_lead_takt.addItem(text, wert)
-        self._labeled(card.body_layout, "Tempo gegenüber den Portalen",
+        self._labeled(card.body_layout, "Speed toward the portals",
                       self.cmb_lead_takt,
-                      "Mindestabstand zwischen zwei Abrufen desselben Portals. "
-                      "Zu schnell führt dort zu einer vorübergehenden Sperre der "
-                      "eigenen IP-Adresse.")
+                      "Minimum gap between two requests to the same portal. "
+                      "Too fast leads to a temporary block of your "
+                      "own IP address.")
 
         self.spn_lead_seiten = self._spin(1, 20)
-        self._labeled(card.body_layout, "Seiten je Verzeichnis", self.spn_lead_seiten,
-                      "Wie tief in einer Trefferliste geblättert wird.")
+        self._labeled(card.body_layout, "Pages per directory", self.spn_lead_seiten,
+                      "How far to page through a result list.")
 
         card.add(divider())
         self.txt_places_key = QLineEdit()
@@ -498,49 +498,49 @@ class SettingsPage(QWidget):
         self.txt_places_key.setPlaceholderText("AIza…")
         self.txt_places_key.setFixedWidth(260)
         self._labeled(
-            card.body_layout, "Google-Places-Schlüssel", self.txt_places_key,
-            "Nur nötig, wenn du Google Places oben anhakst. Die Abfragen sind "
-            "kostenpflichtig und laufen über dein Cloud-Projekt — ein Abruf "
-            "liefert bis zu 20 Betriebe, und das Protokoll zählt sie mit. "
-            "Ohne Schlüssel bleibt die Quelle still.")
+            card.body_layout, "Google Places key", self.txt_places_key,
+            "Only needed if you check Google Places above. Requests are "
+            "paid and run through your Cloud project — one request "
+            "returns up to 20 businesses, and the log counts them. "
+            "Without a key, the source stays silent.")
         return card
 
     def _card_lead_anreichern(self):
-        card = Card("Firmen-Webseiten auslesen", padding=SP_4, spacing=SP_3)
+        card = Card("Read company websites", padding=SP_4, spacing=SP_3)
         card.add(Label(
-            "Nach dem Verzeichnis wird die Webseite der Firma selbst geöffnet und "
-            "gezielt nach Kontaktseite und Impressum gesucht. Von dort kommen die "
-            "meisten E-Mail-Adressen — auch verschleierte —, der Ansprechpartner "
-            "und die Angaben zum technischen Zustand der Seite. Kosten: je Firma "
-            "bis zu vier zusätzliche Abrufe; abgebrochen wird, sobald E-Mail und "
-            "Telefon stehen.", role="hint", wrap=True))
+            "After the directory, the company's own website is opened and "
+            "searched for its contact page and legal notice. That is where "
+            "most email addresses come from — obfuscated ones too —, plus the "
+            "contact person and details on the site's technical state. Cost: up "
+            "to four extra requests per company; it stops as soon as email and "
+            "phone are found.", role="hint", wrap=True))
 
-        self.chk_lead_enrich = QCheckBox("Firmen-Webseiten auslesen")
+        self.chk_lead_enrich = QCheckBox("Read company websites")
         card.add(self.chk_lead_enrich)
 
         self.spn_lead_unterseiten = self._spin(0, 5)
-        self._labeled(card.body_layout, "Unterseiten je Firma", self.spn_lead_unterseiten,
-                      "Zusätzlich zur Startseite. 0 = nur die Startseite.")
+        self._labeled(card.body_layout, "Subpages per company", self.spn_lead_unterseiten,
+                      "In addition to the home page. 0 = home page only.")
         self.spn_lead_timeout = self._spin(3, 30, 92, " s")
-        self._labeled(card.body_layout, "Zeitgrenze je Abruf", self.spn_lead_timeout)
+        self._labeled(card.body_layout, "Time limit per request", self.spn_lead_timeout)
         return card
 
     def _card_lead_score(self):
-        card = Card("Bewertung der Leads", padding=SP_4, spacing=SP_3)
+        card = Card("Lead rating", padding=SP_4, spacing=SP_3)
         card.add(Label(
-            "Jeder Lead bekommt einen Wert von 0 bis 100 und eine Begründung dazu — "
-            "sichtbar im Inspector und in jedem Export. Was „gut“ heisst, hängt vom "
-            "Zweck ab: für die Webdesign-Akquise ist eine Firma ohne brauchbare "
-            "Website der beste Treffer, für die Kaltakquise eine mit vollständigen "
-            "Kontaktdaten. Das Profil lässt sich auch direkt auf der Leads-Seite "
-            "umschalten — das kostet keinen einzigen Abruf.",
+            "Every lead gets a score from 0 to 100 with a reason — "
+            "visible in the inspector and in every export. What “good” means depends "
+            "on the goal: for web design prospecting, a company without a usable "
+            "website is the best hit; for cold outreach, one with complete "
+            "contact details. The profile can also be switched right on the Leads "
+            "page — that costs not a single request.",
             role="hint", wrap=True))
 
         self.cmb_score_profil = QComboBox()
         for schluessel, text in lead_score.PROFILE.items():
             self.cmb_score_profil.addItem(text, schluessel)
         self.cmb_score_profil.currentIndexChanged.connect(self._score_gewichte_zeigen)
-        self._labeled(card.body_layout, "Profil", self.cmb_score_profil)
+        self._labeled(card.body_layout, "Profile", self.cmb_score_profil)
 
         # Je Signal eine Zeile, erzeugt aus der Tabelle in core/lead_score.py.
         # Ein neu hinzugekommenes Signal erscheint dadurch von selbst.
@@ -553,7 +553,7 @@ class SettingsPage(QWidget):
             self._labeled(card.body_layout, beschriftung or signal, spin)
             self._score_spins[signal] = spin
 
-        card.add(Button("Gewichte dieses Profils zurücksetzen", "rotate-ccw",
+        card.add(Button("Reset this profile's weights", "rotate-ccw",
                         on_click=self._score_gewichte_zuruecksetzen))
         return card
 
@@ -575,20 +575,20 @@ class SettingsPage(QWidget):
         self._score_gewichte_zeigen()
 
     def _card_lead_cache(self):
-        card = Card("Zwischenspeicher der Lead-Anreicherung", padding=SP_4, spacing=SP_3)
+        card = Card("Lead enrichment cache", padding=SP_4, spacing=SP_3)
         card.add(Label(
-            "Gemerkt wird je Firmendomain, was auf ihrer Webseite stand. Dieselbe "
-            "Firma taucht über verschiedene Suchbegriffe immer wieder auf — beim "
-            "zweiten Mal kostet sie dann keinen Abruf mehr. Kontaktdaten halten "
-            "vierzehn Tage, die Technikangaben sieben.", role="hint", wrap=True))
+            "For each company domain, what was on its website is remembered. The same "
+            "company keeps turning up across different search terms — the "
+            "second time it costs no request. Contact details are kept for "
+            "fourteen days, technical details for seven.", role="hint", wrap=True))
 
-        self.chk_lead_cache = QCheckBox("Zwischenspeicher beim Suchen verwenden")
+        self.chk_lead_cache = QCheckBox("Use cache when searching")
         card.add(self.chk_lead_cache)
 
         row = hbox(spacing=SP_2)
         self.lbl_lead_cache = Label("—", role="metaKey")
         row.addWidget(self.lbl_lead_cache, 1)
-        self.btn_lead_cache_clear = Button("Lead-Speicher leeren", "trash",
+        self.btn_lead_cache_clear = Button("Clear lead cache", "trash",
                                            variant="danger",
                                            on_click=self._clear_lead_cache)
         row.addWidget(self.btn_lead_cache_clear)
@@ -598,13 +598,13 @@ class SettingsPage(QWidget):
     def _refresh_lead_cache_label(self):
         cache = getattr(self.ctx, "lead_cache", None)
         if cache is None:
-            self.lbl_lead_cache.setText("nicht verfügbar")
+            self.lbl_lead_cache.setText("not available")
             self.btn_lead_cache_clear.setEnabled(False)
             return
         zahlen = cache.kennzahlen()
         mb = zahlen["bytes"] / 1048576
         groesse = f"{zahlen['bytes'] / 1024:.0f} KB" if mb < 1 else f"{mb:.1f} MB"
-        self.lbl_lead_cache.setText(f"{zahlen['firmen']} gemerkte Firmen · {groesse}")
+        self.lbl_lead_cache.setText(f"{zahlen['firmen']} saved companies · {groesse}")
         self.btn_lead_cache_clear.setEnabled(bool(zahlen["firmen"]))
 
     def _clear_lead_cache(self):
@@ -613,11 +613,11 @@ class SettingsPage(QWidget):
             return
         if self.settings.get("cache_clear_confirm", True):
             ja, nicht_mehr = frage_mit_merken(
-                self, "Lead-Speicher leeren",
-                "Alle gemerkten Firmen-Angaben verwerfen?",
-                detail=f"Betroffen: {cache.kennzahlen()['firmen']} Firmen. Die "
-                       "nächste Suche liest alle Webseiten wieder frisch aus.",
-                ja_text="Leeren")
+                self, "Clear lead cache",
+                "Discard all saved company details?",
+                detail=f"Affected: {cache.kennzahlen()['firmen']} companies. The "
+                       "next search reads all websites fresh again.",
+                ja_text="Clear")
             if not ja:
                 return
             if nicht_mehr:
@@ -627,60 +627,60 @@ class SettingsPage(QWidget):
                 save_settings(self.ctx.settings)
         cache.leeren()
         self._refresh_lead_cache_label()
-        self.ctx.toast("Lead-Speicher geleert.", "success")
+        self.ctx.toast("Lead cache cleared.", "success")
 
     def _card_cache(self):
-        card = Card("Zwischenspeicher der Medien-Suche", padding=SP_4, spacing=SP_3)
+        card = Card("Media search cache", padding=SP_4, spacing=SP_3)
         card.add(Label(
-            "„Smart Cache“ auf der Medien-Seite merkt sich, was auf einer Seite gefunden "
-            "wurde, und zeigt es beim nächsten Aufruf sofort — der Scan läuft dahinter "
-            "weiter. Gemerkte Auflösungen sparen bei jedem weiteren Lauf einen Abruf je "
-            "Datei. Der Schalter dort steuert nur das Lesen; gefüllt wird der Speicher "
-            "immer.", role="hint", wrap=True))
+            "“Smart cache” on the Media page remembers what was found on a page "
+            "and shows it instantly next time — the scan keeps running behind it. "
+            "Saved resolutions save one request per file on every later run. "
+            "The switch there only controls reading; the cache is always "
+            "filled.", role="hint", wrap=True))
 
         row = hbox(spacing=SP_2)
         self.lbl_cache = Label("—", role="metaKey")
         row.addWidget(self.lbl_cache, 1)
-        self.btn_cache_clear = Button("Zwischenspeicher leeren", "trash", variant="danger",
+        self.btn_cache_clear = Button("Clear cache", "trash", variant="danger",
                                       on_click=self._clear_cache)
         row.addWidget(self.btn_cache_clear)
         card.add_layout(row)
 
         self.chk_cache_confirm = QCheckBox(
-            "Vor dem Leeren nachfragen  (gilt auch für den Mülleimer auf der Medien-Seite)")
+            "Ask before clearing  (also applies to the trash can on the Media page)")
         card.add(self.chk_cache_confirm)
 
         card.add(divider())
-        self.chk_tempo_fragen = QCheckBox("Vor dem Herunterladen nach dem Tempo fragen")
+        self.chk_tempo_fragen = QCheckBox("Ask for the speed before downloading")
         card.add(self.chk_tempo_fragen)
         self.chk_kleine_zuerst = QCheckBox(
-            "Kleinste Dateien zuerst  (Bilder sind fertig, bevor das grosse Video startet)")
+            "Smallest files first  (images finish before the big video starts)")
         card.add(self.chk_kleine_zuerst)
         self.spn_abschnitte = self._spin(1, 8)
-        self._labeled(card.body_layout, "Verbindungen je grosser Datei", self.spn_abschnitte)
-        card.add(Label("Dateien ab 20 MB werden in so vielen Abschnitten gleichzeitig "
-                       "geladen. Viele Server bremsen jede einzelne Verbindung — mit "
-                       "mehreren kommt die volle Leitung an. 1 schaltet es ab. Mehr als "
-                       "4 kann bei empfindlichen Seiten zu Sperren führen.",
+        self._labeled(card.body_layout, "Connections per large file", self.spn_abschnitte)
+        card.add(Label("Files of 20 MB and up are downloaded in this many parts at "
+                       "once. Many servers throttle each connection — with several, "
+                       "you get the full bandwidth. 1 turns it off. More than "
+                       "4 can trigger blocks on sensitive sites.",
                        role="hint", wrap=True))
-        self.chk_bandbreite = QCheckBox("Bandbreite messen  (einmalig, dann wöchentlich)")
+        self.chk_bandbreite = QCheckBox("Measure bandwidth  (once, then weekly)")
         card.add(self.chk_bandbreite)
 
-        self.chk_dedup = QCheckBox("Doppelte Dateien nicht zweimal ablegen")
+        self.chk_dedup = QCheckBox("Don't save duplicate files twice")
         card.add(self.chk_dedup)
         card.add(Label(
-            "Verglichen wird der Inhalt, nicht der Dateiname — dieselbe Datei "
-            "liegt auf vielen Seiten unter verschiedenen Namen. Die Prüfsumme "
-            "läuft beim Herunterladen mit und kostet praktisch nichts. Gilt über "
-            "alle Scans hinweg, nicht nur innerhalb eines Laufs. Als vorhanden "
-            "zählt, was direkt im Zielordner liegt — auch von Hand abgelegte "
-            "Dateien. Unterordner und andere Ordner bleiben aussen vor.",
+            "The content is compared, not the file name — the same file sits on "
+            "many sites under different names. The checksum is computed while "
+            "downloading and costs practically nothing. Applies across all "
+            "scans, not just within one run. Anything directly in the target "
+            "folder counts as existing — including files placed by hand. "
+            "Subfolders and other folders are left out.",
             role="hint", wrap=True))
 
         reihe = hbox(spacing=SP_2)
         self.lbl_bandbreite = Label("—", role="hint", wrap=True)
         reihe.addWidget(self.lbl_bandbreite, 1)
-        self.btn_bandbreite = Button("Jetzt messen", "activity",
+        self.btn_bandbreite = Button("Measure now", "activity",
                                      on_click=self._bandbreite_messen)
         reihe.addWidget(self.btn_bandbreite, 0, Qt.AlignTop)
         card.add_layout(reihe)
@@ -692,11 +692,11 @@ class SettingsPage(QWidget):
 
     def _bandbreite_messen(self):
         if not self.ctx.bandbreite_messen():
-            self.ctx.toast("Es läuft schon eine Messung.", "info")
+            self.ctx.toast("A measurement is already running.", "info")
             return
         self.btn_bandbreite.setEnabled(False)
-        self.lbl_bandbreite.setText("Wird gemessen — das dauert ein paar Sekunden "
-                                    "und zieht dabei selbst Bandbreite.")
+        self.lbl_bandbreite.setText("Measuring — this takes a few seconds "
+                                    "and uses some bandwidth itself.")
 
     def _on_bandbreite(self, wert):
         """Ergebnis einarbeiten — auch in die Arbeitskopie dieser Seite.
@@ -712,34 +712,34 @@ class SettingsPage(QWidget):
         self._bandbreite_zeigen(self.settings)
         if not wert:
             self.lbl_bandbreite.setText(
-                "Die Messung kam nicht zustande — keine Verbindung zum Messpunkt? "
-                "Solange greifen die festen Werte.")
+                "The measurement failed — no connection to the test server? "
+                "Until then, the fixed values apply.")
 
     def _bandbreite_zeigen(self, s):
         """Was gemessen wurde — und was die Stufen daraus machen."""
         wert = float(s.get("bandbreite", 0) or 0)
         if not wert:
             self.lbl_bandbreite.setText(
-                "Noch nicht gemessen. Bis dahin greifen die Tempostufen auf feste "
-                "Werte zurück (langsam 0.5, mittel 2, schnell 8 MB/s).")
+                "Not measured yet. Until then the speed levels use fixed "
+                "values (slow 0.5, medium 2, fast 8 MB/s).")
             return
         stufen = ", ".join(
             f"{tempo.STUFEN_NAMEN[n].lower()} {tempo.lesbar(tempo.tempo_fuer(n, wert))}"
             for n in tempo.STUFEN_REIHE if n != "voll")
         self.lbl_bandbreite.setText(
-            f"Gemessen: {tempo.lesbar_beide(wert)}. Daraus folgen {stufen}.")
+            f"Measured: {tempo.lesbar_beide(wert)}. This gives {stufen}.")
 
     def _refresh_cache_label(self):
         cache = getattr(self.ctx, "media_cache", None)
         if cache is None:
-            self.lbl_cache.setText("nicht verfügbar")
+            self.lbl_cache.setText("not available")
             self.btn_cache_clear.setEnabled(False)
             return
         zahlen = cache.kennzahlen()
         mb = zahlen["bytes"] / 1048576
         groesse = f"{zahlen['bytes'] / 1024:.0f} KB" if mb < 1 else f"{mb:.1f} MB"
         self.lbl_cache.setText(
-            f"{zahlen['seiten']} Seiten · {zahlen['masse']} Auflösungen · {groesse}")
+            f"{zahlen['seiten']} pages · {zahlen['masse']} resolutions · {groesse}")
         self.btn_cache_clear.setEnabled(bool(zahlen["seiten"] or zahlen["masse"]))
 
     def _clear_cache(self):
@@ -749,12 +749,12 @@ class SettingsPage(QWidget):
         zahlen = cache.kennzahlen()
         if self.settings.get("cache_clear_confirm", True):
             ja, nicht_mehr = frage_mit_merken(
-                self, "Zwischenspeicher leeren",
-                "Alle gemerkten Scans und Auflösungen verwerfen?",
-                detail=f"Betroffen: {zahlen['seiten']} Seiten und "
-                       f"{zahlen['masse']} gemerkte Auflösungen. Die nächste Suche "
-                       "liest wieder alles frisch ein.",
-                ja_text="Leeren")
+                self, "Clear cache",
+                "Discard all saved scans and resolutions?",
+                detail=f"Affected: {zahlen['seiten']} pages and "
+                       f"{zahlen['masse']} saved resolutions. The next search "
+                       "reads everything fresh again.",
+                ja_text="Clear")
             if not ja:
                 return
             if nicht_mehr:
@@ -764,44 +764,44 @@ class SettingsPage(QWidget):
                 save_settings(self.ctx.settings)
         cache.leeren()
         self._refresh_cache_label()
-        self.ctx.toast("Zwischenspeicher geleert", "success")
-        self.ctx.log("Zwischenspeicher der Medien-Suche geleert", "info")
+        self.ctx.toast("Cache cleared", "success")
+        self.ctx.log("Media search cache cleared", "info")
 
     def _card_appearance(self):
-        card = Card("Erscheinungsbild", padding=SP_4, spacing=SP_3)
+        card = Card("Appearance", padding=SP_4, spacing=SP_3)
         row = hbox(spacing=SP_2)
-        row.addWidget(Label("Farbschema"), 1)
-        self.btn_dark = Button("Dunkel", "moon", variant="chip", on_click=lambda: self._set_theme("dark"))
-        self.btn_light = Button("Hell", "sun", variant="chip", on_click=lambda: self._set_theme("light"))
+        row.addWidget(Label("Color scheme"), 1)
+        self.btn_dark = Button("Dark", "moon", variant="chip", on_click=lambda: self._set_theme("dark"))
+        self.btn_light = Button("Light", "sun", variant="chip", on_click=lambda: self._set_theme("light"))
         self.btn_dark.setCheckable(True)
         self.btn_light.setCheckable(True)
         row.addWidget(self.btn_dark)
         row.addWidget(self.btn_light)
         card.add_layout(row)
 
-        self.chk_sidebar = QCheckBox("Seitenleiste eingeklappt starten  (Strg+B)")
+        self.chk_sidebar = QCheckBox("Start with sidebar collapsed  (Ctrl+B)")
         card.add(self.chk_sidebar)
 
-        self.chk_log = QCheckBox("Protokoll anzeigen  (Strg+Shift+L)")
+        self.chk_log = QCheckBox("Show log  (Ctrl+Shift+L)")
         card.add(self.chk_log)
-        card.add(Label("Das Protokoll läuft immer mit, ist aber standardmässig ausgeblendet. "
-                       "Eingeschaltet öffnet es sich in einem eigenen Fenster und belegt keinen "
-                       "Platz im Arbeitsbereich.", role="hint", wrap=True))
+        card.add(Label("The log always records but is hidden by default. "
+                       "When on, it opens in its own window and takes up no "
+                       "space in the workspace.", role="hint", wrap=True))
         return card
 
     def _card_stream_proof(self):
-        card = Card("Aufnahmeschutz", padding=SP_4, spacing=SP_3)
+        card = Card("Capture protection", padding=SP_4, spacing=SP_3)
         card.add(Label(
-            "Geschützte Fenster erscheinen nicht in Bildschirmaufnahmen — nicht in OBS, "
-            "Discord, Teams und nicht auf Screenshots. Auf deinem Monitor bleiben sie "
-            "ganz normal sichtbar. Praktisch, wenn du beim Scrapen streamst und weder "
-            "Adressen noch Treffer mitsenden willst.", role="hint", wrap=True))
+            "Protected windows don't appear in screen captures — not in OBS, "
+            "Discord, Teams or screenshots. On your monitor they stay "
+            "visible as usual. Handy if you stream while scraping and want "
+            "to send neither addresses nor results.", role="hint", wrap=True))
 
-        self.chk_sp_alle = QCheckBox("Alle Fenster der App schützen")
+        self.chk_sp_alle = QCheckBox("Protect all app windows")
         card.add(self.chk_sp_alle)
-        self.chk_sp_haupt = QCheckBox("Hauptfenster")
-        self.chk_sp_log = QCheckBox("Protokollfenster")
-        self.chk_sp_proxy = QCheckBox("Proxy-Fenster")
+        self.chk_sp_haupt = QCheckBox("Main window")
+        self.chk_sp_log = QCheckBox("Log window")
+        self.chk_sp_proxy = QCheckBox("Proxy window")
         self._sp_einzeln = (("haupt", self.chk_sp_haupt),
                             ("protokoll", self.chk_sp_log),
                             ("proxy", self.chk_sp_proxy))
@@ -816,17 +816,17 @@ class SettingsPage(QWidget):
         self.chk_sp_alle.toggled.connect(einzeln_nachziehen)
 
         card.add(divider())
-        self.chk_sp_tarnung = QCheckBox("Fenstertitel tarnen, solange der Schutz gilt")
+        self.chk_sp_tarnung = QCheckBox("Disguise window titles while protected")
         card.add(self.chk_sp_tarnung)
         self.txt_sp_tarnname = QLineEdit()
         self.txt_sp_tarnname.setPlaceholderText(aufnahmeschutz.TARNTITEL)
         self.txt_sp_tarnname.setMaxLength(80)
         self.txt_sp_tarnname.setFixedWidth(260)
         self._labeled(
-            card.body_layout, "Ersatztitel", self.txt_sp_tarnname,
-            "Aus dem Bild ist ein geschütztes Fenster heraus — in der Taskleiste, im "
-            "Alt-Tab und in der Fensterliste von OBS steht sein Name aber weiterhin. "
-            "Solange der Schutz gilt, steht dort dieser Text; danach wieder der echte.")
+            card.body_layout, "Replacement title", self.txt_sp_tarnname,
+            "A protected window is out of the picture — but its name still shows in the "
+            "taskbar, Alt-Tab and OBS's window list. While protection "
+            "is on, this text shows there instead; afterwards the real one again.")
         self.chk_sp_tarnung.toggled.connect(self.txt_sp_tarnname.setEnabled)
 
         if not aufnahmeschutz.verfuegbar():
@@ -836,22 +836,22 @@ class SettingsPage(QWidget):
             # Ohne Schutz gibt es nichts zu tarnen — die Regel hängt an ihm.
             self.chk_sp_tarnung.setEnabled(False)
             self.txt_sp_tarnname.setEnabled(False)
-            card.add(Label("Dieses System kann Fenster nicht von der Aufnahme ausnehmen — "
-                           "die Kennzeichnung gibt es nur unter Windows.",
+            card.add(Label("This system can't exclude windows from capture — "
+                           "the flag only exists on Windows.",
                            role="hint", wrap=True))
         else:
-            card.add(Label("Kein Schutz gegen jemanden, der es darauf anlegt: eine Kamera "
-                           "vor dem Monitor sieht das Fenster weiterhin.",
+            card.add(Label("No protection against someone determined: a camera "
+                           "pointed at the monitor still sees the window.",
                            role="hint", wrap=True))
         return card
 
     def _card_blacklist(self):
-        card = Card("Blacklist", padding=SP_4, spacing=SP_3)
-        card.add(Label("Platzhalter erlaubt, z. B. *google-analytics.com* oder *logo.svg*. "
-                       "Über das Kontextmenü in der Trefferliste lassen sich Einträge "
-                       "direkt ergänzen. Unten lässt sich prüfen, ob eine bestimmte "
-                       "Adresse durchkommt — nützlich, wenn ein Scan weniger findet "
-                       "als erwartet.", role="hint", wrap=True))
+        card = Card("Blocklist", padding=SP_4, spacing=SP_3)
+        card.add(Label("Wildcards allowed, e.g. *google-analytics.com* or *logo.svg*. "
+                       "Entries can be added directly from the results context "
+                       "menu. Below you can check whether a specific address "
+                       "gets through — useful when a scan finds less "
+                       "than expected.", role="hint", wrap=True))
         self.werkstatt = FilterWerkstatt(self._pruefer_bauen)
         card.add(self.werkstatt, 1)
         return card
@@ -1047,7 +1047,7 @@ class SettingsPage(QWidget):
             s["download_dir"] = self.ctx.settings["download_dir"]
         save_settings(s)
         self.settings_saved.emit(s)
-        self.lbl_status.setText("Gespeichert.")
+        self.lbl_status.setText("Saved.")
 
     def _save_leads(self, s):
         angehakt = [k for k, chk in self._quellen_checks.items() if chk.isChecked()]

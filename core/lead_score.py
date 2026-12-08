@@ -20,8 +20,8 @@ steht. Auch die Deckelung erscheint als eigene Zeile, statt still zu wirken.
 import time
 
 PROFILE = {
-    "akquise_web": "Webdesign-Akquise (schlechte Website = heisser Lead)",
-    "kontaktdaten": "Kaltakquise (vollständige Kontaktdaten zählen)",
+    "akquise_web": "Web design leads (poor website = hot lead)",
+    "kontaktdaten": "Cold outreach (complete contact details count)",
 }
 INDEX = {"akquise_web": 0, "kontaktdaten": 1}
 STANDARD_PROFIL = "akquise_web"
@@ -29,24 +29,24 @@ STANDARD_PROFIL = "akquise_web"
 # signal -> (punkte akquise_web, punkte kontaktdaten, begründungstext)
 SIGNALE = {
     # Was erreichbar macht
-    "hat_email":          (5, 25, "E-Mail vorhanden"),
-    "email_firmendomain": (3, 8, "E-Mail auf eigener Domain"),
-    "hat_telefon":        (5, 20, "Telefon vorhanden"),
-    "hat_adresse":        (2, 10, "Adresse vollständig"),
-    "hat_person":         (5, 12, "Ansprechpartner belegt ({rolle})"),
-    "hat_social":         (3, 5, "{anzahl} Social-Media-Profil(e)"),
-    "gute_bewertung":     (0, 5, "belegte Bewertung ab 4,0"),
+    "hat_email":          (5, 25, "email available"),
+    "email_firmendomain": (3, 8, "email on own domain"),
+    "hat_telefon":        (5, 20, "phone available"),
+    "hat_adresse":        (2, 10, "address complete"),
+    "hat_person":         (5, 12, "contact person known ({rolle})"),
+    "hat_social":         (3, 5, "{anzahl} social media profile(s)"),
+    "gute_bewertung":     (0, 5, "verified rating of 4.0 or higher"),
 
     # Was den Webdesign-Bedarf zeigt
-    "keine_website":      (30, -10, "keine Website gefunden"),
-    "website_tot":        (25, -5, "Website nicht erreichbar"),
-    "kein_https":         (15, 0, "kein HTTPS"),
-    "kein_viewport":      (20, 0, "nicht mobiltauglich (kein Viewport-Meta)"),
-    "veraltet":           (15, 0, "Copyright {jahr} — {alter} Jahre alt"),
-    "baukasten":          (10, 0, "Baukasten-System ({cms})"),
-    "langsam":            (8, 0, "Startseite langsam ({ms} ms)"),
-    "riesig":             (5, 0, "Startseite sehr gross ({kb} KB)"),
-    "website_modern":     (-15, 0, "Website technisch aktuell"),
+    "keine_website":      (30, -10, "no website found"),
+    "website_tot":        (25, -5, "website unreachable"),
+    "kein_https":         (15, 0, "no HTTPS"),
+    "kein_viewport":      (20, 0, "not mobile-friendly (no viewport meta)"),
+    "veraltet":           (15, 0, "copyright {jahr} — {alter} years old"),
+    "baukasten":          (10, 0, "website builder ({cms})"),
+    "langsam":            (8, 0, "home page slow ({ms} ms)"),
+    "riesig":             (5, 0, "home page very large ({kb} KB)"),
+    "website_modern":     (-15, 0, "website technically up to date"),
 }
 
 LEER = {"score": 0, "score_profil": "", "score_gruende": []}
@@ -104,7 +104,7 @@ def bewerten(lead, profil=STANDARD_PROFIL, gewichte=None, jahr=None):
         # zwei sehr unterschiedliche Leads beide nach „100" aus, ohne dass die
         # Begründung das erklärt.
         gruende.append({"signal": "deckel", "punkte": 100 - roh,
-                        "text": f"gedeckelt bei 100 (roh: {roh})"})
+                        "text": f"capped at 100 (raw: {roh})"})
 
     lead["score"] = max(0, min(100, roh))
     lead["score_profil"] = profil
@@ -133,7 +133,7 @@ def signale_sammeln(lead, jahr):
     if da("address"):
         treffer.append(("hat_adresse", {}))
     if da("contact_person"):
-        treffer.append(("hat_person", {"rolle": lead.get("contact_role") or "belegt"}))
+        treffer.append(("hat_person", {"rolle": lead.get("contact_role") or "known"}))
     if lead.get("social_links"):
         treffer.append(("hat_social", {"anzahl": len(lead["social_links"])}))
     try:
@@ -194,4 +194,4 @@ def signale_sammeln(lead, jahr):
 def zusammenfassen(gruende, hoechstens=5):
     """Die wichtigsten Begründungszeilen als Text — für Tooltip und Report."""
     zeilen = [f"{g['punkte']:+d}  {g['text']}" for g in (gruende or [])[:hoechstens]]
-    return "\n".join(zeilen) or "noch nicht bewertet"
+    return "\n".join(zeilen) or "not scored yet"

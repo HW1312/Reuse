@@ -36,10 +36,10 @@ def scope_text(script):
     """Geltungsbereich in Worten — „*“ sagt einem Nutzer nichts."""
     muster = [m.strip() for m in (script.matches or []) if m.strip()]
     if not muster or any(m in ("*", "<all_urls>") for m in muster):
-        return "alle Seiten"
+        return "all pages"
     if len(muster) == 1:
         return muster[0]
-    return f"{len(muster)} Seitenmuster"
+    return f"{len(muster)} page patterns"
 
 
 class ExtensionRow(QFrame):
@@ -86,7 +86,7 @@ class ExtensionRow(QFrame):
         self._sync_pin_tip()
         lay.addWidget(self.btn_pin, 0, Qt.AlignVCenter)
 
-        self.switch = Switch(enabled, tooltip="Ein- und ausschalten")
+        self.switch = Switch(enabled, tooltip="Turn on or off")
         self.switch.toggled.connect(self._on_switch)
         lay.addWidget(self.switch, 0, Qt.AlignVCenter)
 
@@ -107,8 +107,8 @@ class ExtensionRow(QFrame):
         self.pinned.emit(self.ident, self.btn_pin.isChecked())
 
     def _sync_pin_tip(self):
-        self.btn_pin.setToolTip("Von der Leiste lösen" if self.btn_pin.isChecked()
-                                else "An die Leiste anheften")
+        self.btn_pin.setToolTip("Unpin from toolbar" if self.btn_pin.isChecked()
+                                else "Pin to toolbar")
 
     def set_subtitle(self, text):
         self.meta_label.setText(text)
@@ -153,7 +153,7 @@ class ExtensionsPopup(QFrame):
         self.lbl_head_icon.setFixedSize(ICON_COLUMN, ICON_COLUMN)
         self.lbl_head_icon.setAlignment(Qt.AlignCenter)
         head.addWidget(self.lbl_head_icon)
-        head.addWidget(Label("Erweiterungen", role="extTitle"))
+        head.addWidget(Label("Extensions", role="extTitle"))
         head.addStretch(1)
         self.lbl_count = Label("", role="extCount")
         head.addWidget(self.lbl_count)
@@ -171,9 +171,9 @@ class ExtensionsPopup(QFrame):
         self._list = vbox(body, margins=(SP_1 + 2, SP_2, SP_1 + 2, SP_2), spacing=2)
 
         self.rows = []
-        self._list.addWidget(self._section("Seitenschutz", first=True))
+        self._list.addWidget(self._section("Page protection", first=True))
         self.row_blocker = self._add_row(
-            BLOCKER_ID, "shield", "Werbe- & Trackerblocker", blocker_text,
+            BLOCKER_ID, "shield", "Ad & tracker blocker", blocker_text,
             self._blocker_enabled)
 
         if self._scripts:
@@ -184,7 +184,7 @@ class ExtensionsPopup(QFrame):
             meta = script.description or scope_text(script)
             tone = "normal"
             if script.error:
-                meta = f"Fehler: {script.error}"
+                meta = f"Error: {script.error}"
                 tone = "error"
             row = self._add_row(script.filename, icons.resolve(script.icon_name),
                                 script.name, meta, script.enabled, tone=tone)
@@ -192,15 +192,15 @@ class ExtensionsPopup(QFrame):
             if script.description:
                 hinweis.append(script.description)
             teile = [f"Version {script.version}"] if script.version else []
-            teile.append(f"Gilt für: {scope_text(script)}")
-            teile.append(f"Start: {script.run_at}")
+            teile.append(f"Applies to: {scope_text(script)}")
+            teile.append(f"Runs at: {script.run_at}")
             hinweis.append(" · ".join(teile))
             hinweis.append(script.filename)
             row.setToolTip("\n".join(hinweis))
 
         if not self._scripts:
-            hint = Label("Noch keine Userscripts. Über „Verwalten“ lässt sich der "
-                         "Ordner öffnen und ein .js ablegen.", role="extMeta", wrap=True)
+            hint = Label("No userscripts yet. Use “Manage” to open the "
+                         "folder and drop in a .js file.", role="extMeta", wrap=True)
             hint.setContentsMargins(SP_2 + ICON_COLUMN, SP_1, SP_2, SP_2)
             self._list.addWidget(hint)
 
@@ -213,7 +213,7 @@ class ExtensionsPopup(QFrame):
         # ---- Fuss: eine Fläche über die ganze Breite --------------------
         root.addWidget(divider())
         foot = hbox(margins=(SP_2, SP_2, SP_2, SP_2), spacing=0)
-        self.btn_footer = Button("Erweiterungen verwalten …", "sliders", "ghost",
+        self.btn_footer = Button("Manage extensions …", "sliders", "ghost",
                                  icon_size=15, on_click=self._manage)
         self.btn_footer.setObjectName("extFooter")
         foot.addWidget(self.btn_footer)
@@ -252,7 +252,7 @@ class ExtensionsPopup(QFrame):
             return
         aktiv = sum(1 for s in self._scripts if s.filename not in self._disabled)
         self.lbl_count.setVisible(True)
-        self.lbl_count.setText(f"{aktiv}/{gesamt} aktiv")
+        self.lbl_count.setText(f"{aktiv}/{gesamt} active")
 
     # ------------------------------------------------------------------
 

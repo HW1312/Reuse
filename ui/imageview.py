@@ -51,7 +51,7 @@ class ImageView(QWidget):
         self._fit = True
         self._offset = QPoint(0, 0)
         self._drag_from = None
-        self._message = "Wähle links eine Datei aus"
+        self._message = "Select a file on the left"
         self._colors = None
         self._karo_kachel = None
         self._karo_key = None
@@ -62,7 +62,7 @@ class ImageView(QWidget):
         self._colors = c
         self.update()
 
-    def clear(self, message="Wähle links eine Datei aus"):
+    def clear(self, message="Select a file on the left"):
         self._stop_movie()
         self._pixmap = QPixmap()
         self._message = message

@@ -1,6 +1,6 @@
 // ==UserScript==
-// @name         Link-Sammler
-// @description  Sammelt alle Links, Bilder und Medien der Seite in einer kopierbaren Liste. Öffnen mit Alt+L.
+// @name         Link collector
+// @description  Collects all links, images and media on the page in a copyable list. Open with Alt+L.
 // @version      1.0
 // @author       Reuse
 // @icon         link
@@ -83,7 +83,7 @@
   function kopieren(text, knopf) {
     function fertig(ok) {
       var alt = knopf.textContent;
-      knopf.textContent = ok ? "kopiert" : "fehlgeschlagen";
+      knopf.textContent = ok ? "copied" : "failed";
       setTimeout(function () { knopf.textContent = alt; }, 1400);
     }
     try {
@@ -139,7 +139,7 @@
 
     if (!eintraege.length) {
       var leer = document.createElement("div");
-      leer.textContent = "Nichts gefunden.";
+      leer.textContent = "Nothing found.";
       leer.style.cssText = "padding:18px;color:#8b94a7";
       liste.appendChild(leer);
     }
@@ -162,7 +162,7 @@
       });
 
       var kopf = document.createElement("div");
-      kopf.textContent = (i + 1) + ". " + (e.text || "(ohne Text)");
+      kopf.textContent = (i + 1) + ". " + (e.text || "(no text)");
       kopf.style.cssText = "color:#e8ecf4;font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
 
       var url = document.createElement("div");
@@ -180,7 +180,7 @@
       t.style.color = an ? "#fff" : "#c3cbdb";
     });
     panel.querySelector("#__reuse_ls_zahl").textContent =
-      eintraege.length + " von " + (daten[aktiv] || []).length;
+      eintraege.length + " of " + (daten[aktiv] || []).length;
   }
 
   function schliessen() {
@@ -207,15 +207,15 @@
     var kopf = document.createElement("div");
     kopf.style.cssText = "padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.09);display:flex;align-items:center;gap:8px";
     var titel = document.createElement("div");
-    titel.textContent = "Link-Sammler";
+    titel.textContent = "Link collector";
     titel.style.cssText = "font-weight:700;flex:1";
-    var zu = knopf("Schliessen", schliessen);
+    var zu = knopf("Close", schliessen);
     kopf.appendChild(titel);
     kopf.appendChild(zu);
 
     var tabs = document.createElement("div");
     tabs.style.cssText = "display:flex;gap:6px;padding:10px 14px 0";
-    [["links", "Links"], ["bilder", "Bilder"], ["medien", "Medien"], ["dokumente", "Dateien"]]
+    [["links", "Links"], ["bilder", "Images"], ["medien", "Media"], ["dokumente", "Files"]]
       .forEach(function (paar) {
         var t = document.createElement("button");
         t.dataset.tab = paar[0];
@@ -227,7 +227,7 @@
 
     var suche = document.createElement("input");
     suche.type = "search";
-    suche.placeholder = "Filtern ...";
+    suche.placeholder = "Filter ...";
     suche.style.cssText = "margin:10px 14px;padding:7px 10px;border-radius:7px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#e8ecf4;font:12px inherit;outline:none";
     suche.addEventListener("input", function () { filter = suche.value; zeichnen(); });
 
@@ -241,7 +241,7 @@
     zahl.id = "__reuse_ls_zahl";
     zahl.style.cssText = "flex:1;color:#8b94a7;font-size:11px";
     fuss.appendChild(zahl);
-    fuss.appendChild(knopf("URLs kopieren", function (e) {
+    fuss.appendChild(knopf("Copy URLs", function (e) {
       kopieren(sichtbareEintraege().map(function (x) { return x.url; }).join("\n"), e.target);
     }));
     fuss.appendChild(knopf("CSV", function (e) {

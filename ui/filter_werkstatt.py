@@ -46,13 +46,13 @@ def _alter(zeit):
         return "—"
     sekunden = max(0, int(time.time() - float(zeit)))
     if sekunden < 3600:
-        return "gerade eben"
-    for grenze, teiler, name in ((86400, 3600, "Stunde"), (30 * 86400, 86400, "Tag")):
+        return "just now"
+    for grenze, teiler, name in ((86400, 3600, "hour"), (30 * 86400, 86400, "day")):
         if sekunden < grenze:
             wert = sekunden // teiler
-            return f"vor {wert} {name}{'n' if wert != 1 else ''}"
+            return f"{wert} {name}{'s' if wert != 1 else ''} ago"
     monate = sekunden // (30 * 86400)
-    return f"vor {monate} Monat{'en' if monate != 1 else ''}"
+    return f"{monate} month{'s' if monate != 1 else ''} ago"
 
 
 class FilterWerkstatt(QWidget):
@@ -88,16 +88,16 @@ class FilterWerkstatt(QWidget):
 
         such_zeile = hbox(spacing=SP_2)
         self.txt_suche = QLineEdit()
-        self.txt_suche.setPlaceholderText("Muster durchsuchen … (z. B. cdn)")
+        self.txt_suche.setPlaceholderText("Search patterns … (e.g. cdn)")
         self.txt_suche.setClearButtonEnabled(True)
         self.txt_suche.textChanged.connect(self._filtern)
         such_zeile.addWidget(self.txt_suche, 1)
-        self.lbl_anzahl = Label("0 Muster", role="hint")
+        self.lbl_anzahl = Label("0 patterns", role="hint")
         such_zeile.addWidget(self.lbl_anzahl)
         wurzel.addLayout(such_zeile)
 
         self.tabelle = QTableWidget(0, 3)
-        self.tabelle.setHorizontalHeaderLabels(["Muster", "Gilt für", "Hinzugefügt"])
+        self.tabelle.setHorizontalHeaderLabels(["Pattern", "Applies to", "Added"])
         self.tabelle.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.tabelle.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.tabelle.setSelectionMode(QAbstractItemView.ExtendedSelection)
@@ -118,22 +118,22 @@ class FilterWerkstatt(QWidget):
 
         knopf_zeile = hbox(spacing=SP_2)
         self.txt_neu = QLineEdit()
-        self.txt_neu.setPlaceholderText("Neues Muster, z. B. *werbung.example*")
+        self.txt_neu.setPlaceholderText("New pattern, e.g. *ads.example*")
         self.txt_neu.returnPressed.connect(self._hinzufuegen)
         knopf_zeile.addWidget(self.txt_neu, 1)
-        knopf_zeile.addWidget(Button("Hinzufügen", "plus", on_click=self._hinzufuegen))
-        self.btn_weg = Button("Ausgewählte entfernen", "trash", variant="danger",
+        knopf_zeile.addWidget(Button("Add", "plus", on_click=self._hinzufuegen))
+        self.btn_weg = Button("Remove selected", "trash", variant="danger",
                               on_click=self._entfernen)
         self.btn_weg.setEnabled(False)
         knopf_zeile.addWidget(self.btn_weg)
         wurzel.addLayout(knopf_zeile)
 
         # -- Prüffeld ---------------------------------------------------
-        wurzel.addWidget(Label("Adresse prüfen", role="metaKey"))
+        wurzel.addWidget(Label("Check URL", role="metaKey"))
         pruef_zeile = hbox(spacing=SP_2)
         self.txt_pruef = QLineEdit()
         self.txt_pruef.setPlaceholderText(
-            "Adresse einfügen — kommt sie durch die Filter?")
+            "Paste a URL — does it get through the filters?")
         self.txt_pruef.setClearButtonEnabled(True)
         self.txt_pruef.textChanged.connect(self._pruefen)
         pruef_zeile.addWidget(self.txt_pruef, 1)
@@ -182,17 +182,17 @@ class FilterWerkstatt(QWidget):
             for zeile, (m, wirt) in enumerate(self._zeilen):
                 self.tabelle.setItem(zeile, 0, QTableWidgetItem(m))
 
-                gilt = QTableWidgetItem("überall" if wirt is None else wirt)
+                gilt = QTableWidgetItem("everywhere" if wirt is None else wirt)
                 if wirt is not None:
-                    gilt.setToolTip(f"Gilt nur auf {wirt} und darunter — "
-                                    "andere Seiten sind nicht betroffen.")
+                    gilt.setToolTip(f"Applies only to {wirt} and below — "
+                                    "other sites are not affected.")
                 self.tabelle.setItem(zeile, 1, gilt)
 
                 eintrag = self._meta.get(m) or {}
                 zelle = QTableWidgetItem(_alter(eintrag.get("zeit")))
                 herkunft = eintrag.get("seite")
                 if herkunft:
-                    zelle.setToolTip(f"Gesetzt auf: {herkunft}")
+                    zelle.setToolTip(f"Set on: {herkunft}")
                 self.tabelle.setItem(zeile, 2, zelle)
         finally:
             self.tabelle.setUpdatesEnabled(True)
@@ -212,10 +212,10 @@ class FilterWerkstatt(QWidget):
             self.tabelle.setUpdatesEnabled(True)
         gesamt = len(self._zeilen)
         nur_seiten = sum(1 for _m, w in self._zeilen if w is not None)
-        text = (f"{gesamt} Muster" if sichtbar == gesamt
-                else f"{sichtbar} von {gesamt} Mustern")
+        text = (f"{gesamt} pattern{'s' if gesamt != 1 else ''}" if sichtbar == gesamt
+                else f"{sichtbar} of {gesamt} patterns")
         if nur_seiten:
-            text += f" · {nur_seiten} nur für einzelne Seiten"
+            text += f" · {nur_seiten} site-specific"
         self.lbl_anzahl.setText(text)
 
     def _auswahl_geaendert(self):
@@ -265,10 +265,10 @@ class FilterWerkstatt(QWidget):
         try:
             blockiert, grund = self._pruefer_bauen()(adresse)
         except Exception as e:
-            self.lbl_urteil.setText(f"Prüfung nicht möglich: {e}")
+            self.lbl_urteil.setText(f"Check not possible: {e}")
             return
         if blockiert:
             self.lbl_urteil.setText(
-                f"Wird ausgeblendet — {grund or 'ein Filter greift'}")
+                f"Hidden — {grund or 'a filter matches'}")
         else:
-            self.lbl_urteil.setText("Kommt durch: kein Filter greift bei dieser Adresse.")
+            self.lbl_urteil.setText("Gets through: no filter matches this URL.")

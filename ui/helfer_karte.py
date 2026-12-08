@@ -30,18 +30,18 @@ class HelferKarte(Card):
     fertig = Signal(str, bool, str)      # schluessel, erfolg, meldung
 
     def __init__(self, ctx, parent=None):
-        super().__init__("Externe Helfer", parent=parent, padding=SP_4, spacing=SP_3)
+        super().__init__("External helpers", parent=parent, padding=SP_4, spacing=SP_3)
         self.ctx = ctx
         self._laeuft = None              # welcher Helfer gerade geladen wird
         self._abbrechen = False
         self._zeilen = {}
 
         self.add(Label(
-            "Für Bilder und GIFs braucht es keines der beiden. Erst wenn ein "
-            "Video als Stream ausgeliefert wird — in Bruchstücken statt als "
-            "Datei —, kommt yt-dlp ins Spiel, und ffmpeg setzt Bild und Ton "
-            "wieder zusammen. Beide sind freiwillig und lassen sich jederzeit "
-            "wieder entfernen.", role="hint", wrap=True))
+            "Images and GIFs need neither of them. Only when a video is "
+            "delivered as a stream — in pieces instead of as a "
+            "file — does yt-dlp come in, and ffmpeg joins picture and sound "
+            "back together. Both are optional and can be removed "
+            "at any time.", role="hint", wrap=True))
 
         for schluessel in ("yt-dlp", "ffmpeg"):
             self.add(self._zeile_bauen(schluessel))
@@ -56,8 +56,8 @@ class HelferKarte(Card):
 
         # Wer die Nachfrage einmal abgestellt hat, muss sie hier wiederfinden —
         # sonst ist „nicht mehr nachfragen" eine Einbahnstrasse.
-        self.chk_fragen = QCheckBox("Beim Herunterladen von Streams nachfragen, "
-                                    "wenn ein Helfer fehlt")
+        self.chk_fragen = QCheckBox("Ask when downloading streams "
+                                    "if a helper is missing")
         self.chk_fragen.toggled.connect(self._fragen_umschalten)
         self.add(self.chk_fragen)
 
@@ -74,17 +74,17 @@ class HelferKarte(Card):
         # eigener Ordner" ist keine Angabe, die man weitergibt — sie sagt, dass
         # da etwas liegt, und die naheliegende Frage ist: wo?
         zeile = MetaRow("package", spec["name"],
-                        aktion=("folder", "Ordner öffnen",
+                        aktion=("folder", "Open folder",
                                 lambda s=schluessel: self._ordner_zeigen(s)))
-        zeile.set_value("wird geprüft …")
+        zeile.set_value("checking …")
         zeile.knopf_aktiv(False)
         lay.addWidget(zeile)
 
         knoepfe = hbox(spacing=SP_2)
         knoepfe.addWidget(Label(spec["zweck"], role="hint", wrap=True), 1)
-        btn_holen = Button(f"Installieren ({spec['etwa_mb']} MB)", "download",
+        btn_holen = Button(f"Install ({spec['etwa_mb']} MB)", "download",
                            on_click=lambda _=False, s=schluessel: self._holen(s))
-        btn_weg = Button("Entfernen", "trash",
+        btn_weg = Button("Remove", "trash",
                          on_click=lambda _=False, s=schluessel: self._entfernen(s))
         knoepfe.addWidget(btn_holen)
         knoepfe.addWidget(btn_weg)
@@ -120,24 +120,24 @@ class HelferKarte(Card):
             if not teile:
                 continue
             if info["da"]:
-                woher = "eigener Ordner" if info["eigen"] else "im System gefunden"
+                woher = "own folder" if info["eigen"] else "found on system"
                 if info.get("veraltet"):
-                    woher = "ältere Fassung, startet langsam"
-                fassung = info.get("version") or "Version unbekannt"
+                    woher = "older version, starts slowly"
+                fassung = info.get("version") or "version unknown"
                 teile["zeile"].set_value(f"{fassung}  ·  {woher}")
                 # Der Pfad steht im Tooltip, nicht in der Zeile: er ist lang,
                 # und wer ihn wirklich braucht, öffnet ohnehin den Ordner.
-                teile["zeile"].knopf_aktiv(True, f"Ordner öffnen\n{info['pfad']}")
+                teile["zeile"].knopf_aktiv(True, f"Open folder\n{info['pfad']}")
             else:
-                teile["zeile"].set_value("nicht installiert")
-                teile["zeile"].knopf_aktiv(False, "Noch nicht installiert")
+                teile["zeile"].set_value("not installed")
+                teile["zeile"].knopf_aktiv(False, "Not installed yet")
 
             laeuft = self._laeuft is not None
             # Die alte Einzeldatei funktioniert, braucht aber bei jedem Aufruf
             # zwei Sekunden zum Starten — ersetzen lohnt sich also.
             veraltet = info.get("veraltet", False)
             teile["holen"].setText(
-                f"{'Aktualisieren' if veraltet else 'Installieren'} "
+                f"{'Update' if veraltet else 'Install'} "
                 f"({helfer.QUELLEN[schluessel]['etwa_mb']} MB)")
             teile["holen"].setEnabled((not info["da"] or veraltet) and not laeuft)
             # Entfernt wird nur, was diese App selbst geholt hat. Ein ffmpeg,
@@ -145,7 +145,7 @@ class HelferKarte(Card):
             teile["weg"].setEnabled(info["eigen"] and not laeuft)
             teile["weg"].setToolTip(
                 "" if info["eigen"] else
-                "Liegt ausserhalb dieser App und wird deshalb nicht angetastet.")
+                "Lives outside this app, so it is left untouched.")
 
     def _ordner_zeigen(self, schluessel):
         """Den Ordner öffnen, in dem dieser Helfer liegt — die Datei markiert.
@@ -158,11 +158,11 @@ class HelferKarte(Card):
         spec = helfer.QUELLEN[schluessel]
         pfad = helfer.finden(schluessel)
         if pfad is None:
-            self.ctx.toast(f"{spec['name']} ist nicht installiert.", "info")
+            self.ctx.toast(f"{spec['name']} is not installed.", "info")
             self.auffrischen()
             return
         if not im_ordner_zeigen(pfad):
-            self.ctx.toast("Der Ordner liess sich nicht öffnen.", "warning")
+            self.ctx.toast("The folder could not be opened.", "warning")
 
     # -- Holen und Entfernen --------------------------------------------
 
@@ -171,18 +171,18 @@ class HelferKarte(Card):
             return
         spec = helfer.QUELLEN[schluessel]
         if not frage_ja_nein(
-                self, f"{spec['name']} installieren",
-                f"{spec['name']} jetzt herunterladen?",
-                detail=f"Rund {spec['etwa_mb']} MB werden geladen und im "
-                       f"Datenordner abgelegt.\n\n{spec['zweck']}.",
-                ja_text="Herunterladen", nein_text="Abbrechen"):
+                self, f"Install {spec['name']}",
+                f"Download {spec['name']} now?",
+                detail=f"About {spec['etwa_mb']} MB will be downloaded and saved "
+                       f"in the data folder.\n\n{spec['zweck']}.",
+                ja_text="Download", nein_text="Cancel"):
             return
 
         self._laeuft = schluessel
         self._abbrechen = False
         self.balken.setRange(0, 100)
         self.balken.setValue(0)
-        self.balken.setFormat(f"{spec['name']} wird geladen … %p %")
+        self.balken.setFormat(f"Downloading {spec['name']} … %p %")
         self.balken.show()
         self.lbl_meldung.setText("")
         self._knoepfe_sperren(True)
@@ -211,7 +211,7 @@ class HelferKarte(Card):
         self.lbl_meldung.setText(meldung)
         if ok:
             self.ctx.toast(meldung, "success")
-            self.ctx.log(f"Helfer installiert: {meldung}", "success")
+            self.ctx.log(f"Helper installed: {meldung}", "success")
         else:
             self.ctx.toast(f"{schluessel}: {meldung}", "warning")
         self.auffrischen()
@@ -219,12 +219,12 @@ class HelferKarte(Card):
     def _entfernen(self, schluessel):
         spec = helfer.QUELLEN[schluessel]
         if not frage_ja_nein(
-                self, f"{spec['name']} entfernen",
-                f"{spec['name']} aus dem Datenordner löschen?",
-                detail="Funktionen, die darauf angewiesen sind, stehen danach "
-                       "nicht mehr zur Verfügung. Neu holen lässt es sich "
-                       "jederzeit hier.",
-                ja_text="Entfernen", nein_text="Abbrechen"):
+                self, f"Remove {spec['name']}",
+                f"Delete {spec['name']} from the data folder?",
+                detail="Features that depend on it will no longer be "
+                       "available. You can get it again here "
+                       "at any time.",
+                ja_text="Remove", nein_text="Cancel"):
             return
         ok, meldung = helfer.entfernen(schluessel)
         self.lbl_meldung.setText(meldung)

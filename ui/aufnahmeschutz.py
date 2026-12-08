@@ -165,14 +165,14 @@ class SchutzKnopf(IconButton):
 
     def _tooltip_nachziehen(self):
         if not verfuegbar():
-            hinweis = "Aufnahmeschutz gibt es nur unter Windows"
+            hinweis = "Capture protection is only available on Windows"
         elif self._erzwungen:
-            hinweis = ('Geschützt über „Alle Fenster“ — zu ändern in den '
-                       'Einstellungen unter Erscheinungsbild')
+            hinweis = ('Protected via “Protect all app windows” — change this in '
+                       'Settings under Appearance')
         elif self.isChecked():
-            hinweis = "Erscheint nicht in Bildschirmaufnahmen — hier sichtbar, im Stream nicht"
+            hinweis = "Hidden from screen captures — visible here, not in the stream"
         else:
-            hinweis = "Aus Bildschirmaufnahmen heraushalten"
+            hinweis = "Hide from screen captures"
         self.setToolTip(hinweis)
 
 

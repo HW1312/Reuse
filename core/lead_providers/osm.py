@@ -74,8 +74,8 @@ class OverpassProvider(Provider):
     # Websuche, die immerhin eine Firmenseite liefert. Der Überhang geht in
     # die Reserve und wird am Ende nachgereicht.
     anteil = 0.6
-    beschreibung = ("Weltweite Kartendaten. Liefert Telefon, E-Mail und Webseite "
-                    "strukturiert — dafür nie eine Bewertung. Quelle: ODbL.")
+    beschreibung = ("Worldwide map data. Provides structured phone, email and website "
+                    "— but never a rating. Source: ODbL.")
 
     def suche(self, auftrag):
         bbox = ort_aufloesen(auftrag, auftrag.ort, auftrag.land)
@@ -95,10 +95,10 @@ class OverpassProvider(Provider):
 
         elemente = self._abfragen(auftrag, abfrage)
         if not elemente:
-            auftrag.log("OpenStreetMap: keine passenden Einträge.", "info")
+            auftrag.log("OpenStreetMap: no matching entries.", "info")
             return
 
-        auftrag.log(f"OpenStreetMap: {len(elemente)} Einträge im Kartenausschnitt.", "info")
+        auftrag.log(f"OpenStreetMap: {len(elemente)} entries in the map area.", "info")
         for element in elemente:
             if auftrag.stop or auftrag.sammler.voll():
                 return
@@ -167,7 +167,7 @@ class OverpassProvider(Provider):
             except Exception as e:
                 gruende.append(f"{kurz}: {type(e).__name__}")
         if gruende:
-            auftrag.log("OpenStreetMap nicht erreichbar — " + " · ".join(gruende),
+            auftrag.log("OpenStreetMap unreachable — " + " · ".join(gruende),
                         "warning")
         return []
 

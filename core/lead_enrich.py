@@ -559,7 +559,7 @@ def anreichern(lead, holen, cache=None, log=None, stop=None, grenzen=None,
     if cache is not None and lead.get("web_status") == "ok":
         cache.schreiben(webseite, werte)
     if log is not None and beste != "-":
-        log(f"{lead.get('name', '?')}: {beste} ({len(besucht)} Seiten)", "info")
+        log(f"{lead.get('name', '?')}: {beste} ({len(besucht)} pages)", "info")
     return True
 
 

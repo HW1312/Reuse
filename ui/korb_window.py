@@ -34,7 +34,7 @@ from .widgets import (
     vbox,
 )
 
-TYP_NAMEN = {"image": "Bild", "gif": "GIF", "video": "Video"}
+TYP_NAMEN = {"image": "Image", "gif": "GIF", "video": "Video"}
 
 
 class KorbWindow(RahmenlosMixin, QWidget):
@@ -49,7 +49,7 @@ class KorbWindow(RahmenlosMixin, QWidget):
     def __init__(self, korb, colors, parent=None):
         super().__init__(parent, Qt.Window | Qt.FramelessWindowHint)
         self.setObjectName("korbWindow")
-        self.setWindowTitle("Sammelkorb — Reuse")
+        self.setWindowTitle("Basket — Reuse")
         self.korb = korb
         self.resize(760, 480)
         self.setMinimumSize(460, 280)
@@ -68,22 +68,22 @@ class KorbWindow(RahmenlosMixin, QWidget):
     def _build_head(self):
         kopf = Griffleiste("korbHeader", parent=self)
         head = hbox(kopf, spacing=SP_2)
-        head.addWidget(Label("Sammelkorb", role="cardTitle"))
-        self.lbl_anzahl = Label("leer", role="hint")
+        head.addWidget(Label("Basket", role="cardTitle"))
+        self.lbl_anzahl = Label("empty", role="hint")
         head.addWidget(self.lbl_anzahl)
         head.addStretch(1)
 
-        self.btn_top = IconButton("pin", "Immer im Vordergrund", size=15)
+        self.btn_top = IconButton("pin", "Always on top", size=15)
         self.btn_top.setCheckable(True)
         self.btn_top.clicked.connect(self._top_umschalten)
         head.addWidget(self.btn_top)
-        head.addWidget(IconButton("minus", "Schliessen", size=15,
+        head.addWidget(IconButton("minus", "Close", size=15,
                                   on_click=self.close))
         return kopf
 
     def _build_table(self):
         self.tabelle = QTableWidget(0, 3)
-        self.tabelle.setHorizontalHeaderLabels(["Typ", "Datei", "Von welcher Seite"])
+        self.tabelle.setHorizontalHeaderLabels(["Type", "File", "From page"])
         self.tabelle.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.tabelle.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.tabelle.setSelectionMode(QAbstractItemView.ExtendedSelection)
@@ -107,16 +107,16 @@ class KorbWindow(RahmenlosMixin, QWidget):
     def _build_foot(self):
         fuss = QWidget()
         lay = hbox(fuss, spacing=SP_2)
-        self.btn_weg = Button("Auswahl herausnehmen", "trash", on_click=self._entfernen)
+        self.btn_weg = Button("Remove selection", "trash", on_click=self._entfernen)
         self.btn_weg.setEnabled(False)
         lay.addWidget(self.btn_weg)
-        lay.addWidget(Button("Korb leeren", "trash", variant="danger",
+        lay.addWidget(Button("Empty basket", "trash", variant="danger",
                              on_click=self._leeren))
         lay.addStretch(1)
-        self.btn_liste = Button("In die Trefferliste", "list",
+        self.btn_liste = Button("To results list", "list",
                                 on_click=self._uebernehmen)
         lay.addWidget(self.btn_liste)
-        self.btn_laden = Button("Alles herunterladen", "download", variant="primary",
+        self.btn_laden = Button("Download all", "download", variant="primary",
                                 on_click=self._laden)
         lay.addWidget(self.btn_laden)
         return fuss
@@ -142,8 +142,8 @@ class KorbWindow(RahmenlosMixin, QWidget):
             self.tabelle.setUpdatesEnabled(True)
 
         anzahl = len(eintraege)
-        self.lbl_anzahl.setText("leer" if not anzahl else
-                                f"{anzahl} Stück" if anzahl != 1 else "1 Stück")
+        self.lbl_anzahl.setText("empty" if not anzahl else
+                                f"{anzahl} items" if anzahl != 1 else "1 item")
         for knopf in (self.btn_laden, self.btn_liste):
             knopf.setEnabled(bool(anzahl))
         self._auswahl_geaendert()
@@ -176,16 +176,16 @@ class KorbWindow(RahmenlosMixin, QWidget):
             return
         farbe = (self._colors or {}).get("text_muted", "#8b99ad")
         menu = QMenu(self)
-        menu.addAction(icons.icon("eye", farbe, 15), "Vorschau",
+        menu.addAction(icons.icon("eye", farbe, 15), "Preview",
                        lambda: self.vorschau_angefragt.emit(eintrag))
-        menu.addAction(icons.icon("copy", farbe, 15), "URL kopieren",
+        menu.addAction(icons.icon("copy", farbe, 15), "Copy URL",
                        lambda: QGuiApplication.clipboard().setText(eintrag["url"]))
         menu.addSeparator()
         # Der Rechtsklick hat die Zeile schon mit ausgewählt — herausgenommen
         # wird die Auswahl, wie beim Knopf unten.
         anzahl = len(self.tabelle.selectionModel().selectedRows())
         menu.addAction(icons.icon("trash", farbe, 15),
-                       f"{anzahl} herausnehmen" if anzahl > 1 else "Herausnehmen",
+                       f"Remove {anzahl}" if anzahl > 1 else "Remove",
                        self._entfernen)
         menu.exec(self.tabelle.viewport().mapToGlobal(pos))
 
@@ -203,11 +203,11 @@ class KorbWindow(RahmenlosMixin, QWidget):
         anzahl = len(self.korb)
         if not anzahl:
             return
-        if not frage_ja_nein(self, "Korb leeren",
-                             f"Alle {anzahl} Einträge herausnehmen?",
-                             detail="Die Dateien selbst sind davon nicht betroffen — "
-                                    "der Korb merkt sich nur Adressen.",
-                             ja_text="Leeren", nein_text="Abbrechen"):
+        if not frage_ja_nein(self, "Empty basket",
+                             f"Remove all {anzahl} entries?",
+                             detail="The files themselves are not affected — "
+                                    "the basket only stores URLs.",
+                             ja_text="Empty", nein_text="Cancel"):
             return
         self.korb.leeren()
         self.auffrischen()
