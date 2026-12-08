@@ -27,6 +27,8 @@ SolidCompression=yes
 WizardStyle=modern
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
+; ZIP-Archive entpacken (yt-dlp, ffmpeg) braucht die volle Fassung.
+ArchiveExtraction=full
 
 ; --- Die Seiten des Assistenten -------------------------------------------
 ; Willkommen -> Lizenz -> Zielordner -> Zusatzaufgaben -> Zusammenfassung
@@ -70,19 +72,15 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 ; Nur Englisch — wie die App selbst.
 
-; Die beiden Helfer sind freiwillig und standardmässig aus („unchecked").
+; Die beiden Helfer sind freiwillig; der Assistent lädt sie standardmässig mit.
 ; Gebraucht werden sie nur für Videos, die als Stream ausgeliefert werden —
 ; Bilder und GIFs kommen ohne aus. Wer sie hier weglässt, bekommt sie im
 ; Programm angeboten, sobald sie zum ersten Mal nötig sind, und findet sie
 ; jederzeit unter Einstellungen → Helfer.
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
-#ifexist "helfer\yt-dlp\yt-dlp.exe"
-Name: "ytdlp"; Description: "Install yt-dlp  (17 MB) — downloads videos from streaming sites"; GroupDescription: "Optional helpers:"; Flags: unchecked
-#endif
-#ifexist "helfer\ffmpeg.exe"
-Name: "ffmpeg"; Description: "Install ffmpeg  (219 MB) — merges streams"; GroupDescription: "Optional helpers:"; Flags: unchecked
-#endif
+Name: "ytdlp"; Description: "yt-dlp  (download ~24 MB) — videos from streaming sites"; GroupDescription: "Download optional helpers (can also be added later under Settings → Helpers):"
+Name: "ffmpeg"; Description: "ffmpeg  (download ~140 MB) — merges streams, video thumbnails"; GroupDescription: "Download optional helpers (can also be added later under Settings → Helpers):"
 
 [InstallDelete]
 ; Bis Version 1.0.0 hiess die App „Web Scraper Studio" und die Exe
@@ -95,31 +93,6 @@ Type: files; Name: "{app}\WebScraperStudio.exe"
 Source: "..\dist\Reuse\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; Nutzungsbedingungen zum Nachlesen mitinstallieren
 Source: "LICENSE.txt"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
-
-; Ziel ist der Datenordner, nicht der Programmordner: dort sucht die App ihre
-; Helfer (siehe core/helfer.py), und dorthin darf sie auch selbst schreiben,
-; wenn sie später eine neuere Fassung holt.
-;
-; `skipifsourcedoesntexist` ist Absicht: ohne dieses Flag liesse sich der
-; Installer gar nicht mehr bauen, solange die Dateien nicht daneben liegen.
-; Wer sie mitliefern will, legt sie vorher nach `installer\helfer\` — sonst
-; entsteht schlicht ein Installer ohne sie, und die Häkchen laufen ins Leere.
-; yt-dlp als Ordner (`yt-dlp_win.zip`, entpackt nach `installer\helfer\yt-dlp\`),
-; nicht als Einzeldatei: die entpackt sich bei jedem Aufruf neu und braucht
-; dafür rund zwei Sekunden — siehe core/helfer.py.
-#ifexist "helfer\yt-dlp\yt-dlp.exe"
-Source: "helfer\yt-dlp\*";   DestDir: "{localappdata}\{#AppName}\helfer\yt-dlp"; Tasks: ytdlp;  Flags: ignoreversion recursesubdirs createallsubdirs skipifsourcedoesntexist
-#endif
-#ifexist "helfer\ffmpeg.exe"
-Source: "helfer\ffmpeg.exe";  DestDir: "{localappdata}\{#AppName}\helfer"; Tasks: ffmpeg; Flags: ignoreversion skipifsourcedoesntexist
-#endif
-#ifexist "helfer\ffmpeg.exe"
-Source: "helfer\ffprobe.exe"; DestDir: "{localappdata}\{#AppName}\helfer"; Tasks: ffmpeg; Flags: ignoreversion skipifsourcedoesntexist
-#endif
-; Lizenztext von ffmpeg — gehört zu den Bauten und wandert mit ihnen.
-#ifexist "helfer\ffmpeg.exe"
-Source: "helfer\ffmpeg-LICENSE.txt"; DestDir: "{localappdata}\{#AppName}\helfer"; Tasks: ffmpeg; Flags: ignoreversion skipifsourcedoesntexist
-#endif
 
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExe}"
@@ -140,3 +113,120 @@ Type: filesandordirs; Name: "{localappdata}\{#AppName}\helfer"
 ; (%USERPROFILE%\.reuse) bleiben beim Deinstallieren absichtlich
 ; stehen, damit ein Update keine Logins und keinen Verlauf wegwirft. Wer alles
 ; loswerden will, löscht die beiden Ordner von Hand.
+
+; --- Helfer herunterladen ----------------------------------------------------
+; Statt yt-dlp und ffmpeg ins Setup zu packen (das wären ~170 MB mehr für alle,
+; auch für die, die sie nie brauchen), lädt der Assistent sie nach dem Klick
+; auf „Install" frisch von ihren offiziellen Quellen — dieselben Adressen, die
+; auch core/helfer.py benutzt. Scheitert ein Download, geht die Installation
+; trotzdem weiter: die App bietet den Helfer später selbst an.
+[Code]
+var
+  DownloadPage: TDownloadWizardPage;
+  HatYtdlp, HatFfmpeg: Boolean;
+
+function OnDownloadProgress(const Url, FileName: String; const Progress, ProgressMax: Int64): Boolean;
+begin
+  Result := True;
+end;
+
+procedure InitializeWizard;
+begin
+  DownloadPage := CreateDownloadPage('Downloading helpers',
+    'Fetching the optional helpers from their official sources …', @OnDownloadProgress);
+  DownloadPage.ShowBaseNameInsteadOfUrl := True;
+end;
+
+function Holen(const Url, Datei, Name: String): Boolean;
+begin
+  DownloadPage.Clear;
+  DownloadPage.Add(Url, Datei, '');
+  try
+    DownloadPage.Download;
+    Result := True;
+  except
+    Result := False;
+    Log('Download of ' + Name + ' failed: ' + GetExceptionMessage);
+    if not DownloadPage.AbortedByUser then
+      SuppressibleMsgBox(Name + ' could not be downloaded:' + #13#10 + GetExceptionMessage + #13#10#13#10 +
+        'Reuse will be installed without it. You can add it later under Settings → Helpers.',
+        mbInformation, MB_OK, IDOK);
+  end;
+end;
+
+function NextButtonClick(CurPageID: Integer): Boolean;
+begin
+  Result := True;
+  if (CurPageID = wpReady) and (WizardIsTaskSelected('ytdlp') or WizardIsTaskSelected('ffmpeg')) then
+  begin
+    DownloadPage.Show;
+    try
+      if WizardIsTaskSelected('ytdlp') then
+        HatYtdlp := Holen('https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_win.zip',
+                          'yt-dlp_win.zip', 'yt-dlp');
+      if WizardIsTaskSelected('ffmpeg') then
+        HatFfmpeg := Holen('https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-lgpl.zip',
+                           'ffmpeg.zip', 'ffmpeg');
+    finally
+      DownloadPage.Hide;
+    end;
+  end;
+end;
+
+{ ffmpeg liegt im Archiv in einem Unterordner, dessen Name sich ändern kann:
+  den ersten Ordner suchen, der bin\ffmpeg.exe enthält. }
+function FfmpegBin(const Wurzel: String): String;
+var
+  Fund: TFindRec;
+begin
+  Result := '';
+  if FindFirst(Wurzel + '\*', Fund) then
+  try
+    repeat
+      if (Fund.Attributes and FILE_ATTRIBUTE_DIRECTORY <> 0) and (Fund.Name <> '.') and (Fund.Name <> '..')
+         and FileExists(Wurzel + '\' + Fund.Name + '\bin\ffmpeg.exe') then
+      begin
+        Result := Wurzel + '\' + Fund.Name;
+        Exit;
+      end;
+    until not FindNext(Fund);
+  finally
+    FindClose(Fund);
+  end;
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  Helfer, Tmp, Quelle: String;
+begin
+  if CurStep <> ssPostInstall then Exit;
+  Helfer := ExpandConstant('{localappdata}\{#AppName}\helfer');
+  Tmp := ExpandConstant('{tmp}');
+  ForceDirectories(Helfer);
+
+  if HatYtdlp then
+  try
+    DelTree(Helfer + '\yt-dlp', True, True, True);
+    ExtractArchive(Tmp + '\yt-dlp_win.zip', Helfer + '\yt-dlp', '', True, nil);
+    if not FileExists(Helfer + '\yt-dlp\yt-dlp.exe') then
+      Log('yt-dlp: yt-dlp.exe missing after extraction');
+  except
+    Log('yt-dlp extraction failed: ' + GetExceptionMessage);
+  end;
+
+  if HatFfmpeg then
+  try
+    ExtractArchive(Tmp + '\ffmpeg.zip', Tmp + '\ffmpeg', '', True, nil);
+    Quelle := FfmpegBin(Tmp + '\ffmpeg');
+    if Quelle = '' then
+      Log('ffmpeg: bin\ffmpeg.exe not found in archive')
+    else
+    begin
+      FileCopy(Quelle + '\bin\ffmpeg.exe', Helfer + '\ffmpeg.exe', False);
+      FileCopy(Quelle + '\bin\ffprobe.exe', Helfer + '\ffprobe.exe', False);
+      FileCopy(Quelle + '\LICENSE.txt', Helfer + '\ffmpeg-LICENSE.txt', False);
+    end;
+  except
+    Log('ffmpeg extraction failed: ' + GetExceptionMessage);
+  end;
+end;
