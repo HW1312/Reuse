@@ -14,7 +14,7 @@ AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
 AppPublisher={#AppPublisher}
-AppComments=Medien-Scraper, Lead-Recherche und eingebauter Browser
+AppComments=Media scraper, lead research and built-in browser
 DefaultDirName={autopf}\{#AppName}
 DefaultGroupName={#AppName}
 OutputDir=Output
@@ -33,7 +33,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 ; -> Fortschritt -> Fertig.  WizardStyle=modern blendet die Willkommensseite
 ; sonst aus; hier ist sie ausdrücklich erwünscht.
 DisableWelcomePage=no
-ShowLanguageDialog=auto
+ShowLanguageDialog=no
 LicenseFile=LICENSE.txt
 DisableDirPage=no
 DisableReadyPage=no
@@ -60,18 +60,15 @@ PrivilegesRequired=admin
 PrivilegesRequiredOverridesAllowed=dialog commandline
 
 ; Eigenschaften der Setup-Datei selbst (Rechtsklick -> Eigenschaften)
-VersionInfoVersion=1.0.0.0
+VersionInfoVersion={#AppVersion}.0
 VersionInfoCompany={#AppPublisher}
 VersionInfoDescription={#AppName} Setup
 VersionInfoProductName={#AppName}
 
 [Languages]
-Name: "deutsch"; MessagesFile: "compiler:Languages\German.isl"
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
-; „auto" heisst: die Sprachauswahl erscheint nur, wenn Windows keine der
-; angebotenen Sprachen spricht. Auf einem deutschen System startet der
-; Assistent sonst direkt auf Deutsch — eine Klickfrage weniger.
+; Nur Englisch — wie die App selbst.
 
 ; Die beiden Helfer sind freiwillig und standardmässig aus („unchecked").
 ; Gebraucht werden sie nur für Videos, die als Stream ausgeliefert werden —
@@ -80,8 +77,12 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 ; jederzeit unter Einstellungen → Helfer.
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
-Name: "ytdlp"; Description: "yt-dlp mitinstallieren  (17 MB) — lädt Videos von Streamingseiten"; GroupDescription: "Optionale Helfer:"; Flags: unchecked
-Name: "ffmpeg"; Description: "ffmpeg mitinstallieren  (219 MB) — setzt Streams zusammen"; GroupDescription: "Optionale Helfer:"; Flags: unchecked
+#ifexist "helfer\yt-dlp\yt-dlp.exe"
+Name: "ytdlp"; Description: "Install yt-dlp  (17 MB) — downloads videos from streaming sites"; GroupDescription: "Optional helpers:"; Flags: unchecked
+#endif
+#ifexist "helfer\ffmpeg.exe"
+Name: "ffmpeg"; Description: "Install ffmpeg  (219 MB) — merges streams"; GroupDescription: "Optional helpers:"; Flags: unchecked
+#endif
 
 [InstallDelete]
 ; Bis Version 1.0.0 hiess die App „Web Scraper Studio" und die Exe
@@ -93,7 +94,7 @@ Type: files; Name: "{app}\WebScraperStudio.exe"
 [Files]
 Source: "..\dist\Reuse\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; Nutzungsbedingungen zum Nachlesen mitinstallieren
-Source: "LICENSE.txt"; DestDir: "{app}"; DestName: "Nutzungsbedingungen.txt"; Flags: ignoreversion
+Source: "LICENSE.txt"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 
 ; Ziel ist der Datenordner, nicht der Programmordner: dort sucht die App ihre
 ; Helfer (siehe core/helfer.py), und dorthin darf sie auch selbst schreiben,
@@ -106,11 +107,19 @@ Source: "LICENSE.txt"; DestDir: "{app}"; DestName: "Nutzungsbedingungen.txt"; Fl
 ; yt-dlp als Ordner (`yt-dlp_win.zip`, entpackt nach `installer\helfer\yt-dlp\`),
 ; nicht als Einzeldatei: die entpackt sich bei jedem Aufruf neu und braucht
 ; dafür rund zwei Sekunden — siehe core/helfer.py.
+#ifexist "helfer\yt-dlp\yt-dlp.exe"
 Source: "helfer\yt-dlp\*";   DestDir: "{localappdata}\{#AppName}\helfer\yt-dlp"; Tasks: ytdlp;  Flags: ignoreversion recursesubdirs createallsubdirs skipifsourcedoesntexist
+#endif
+#ifexist "helfer\ffmpeg.exe"
 Source: "helfer\ffmpeg.exe";  DestDir: "{localappdata}\{#AppName}\helfer"; Tasks: ffmpeg; Flags: ignoreversion skipifsourcedoesntexist
+#endif
+#ifexist "helfer\ffmpeg.exe"
 Source: "helfer\ffprobe.exe"; DestDir: "{localappdata}\{#AppName}\helfer"; Tasks: ffmpeg; Flags: ignoreversion skipifsourcedoesntexist
+#endif
 ; Lizenztext von ffmpeg — gehört zu den Bauten und wandert mit ihnen.
+#ifexist "helfer\ffmpeg.exe"
 Source: "helfer\ffmpeg-LICENSE.txt"; DestDir: "{localappdata}\{#AppName}\helfer"; Tasks: ffmpeg; Flags: ignoreversion skipifsourcedoesntexist
+#endif
 
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExe}"
