@@ -25,7 +25,7 @@ Most download tools stop at what's in the page source. Reuse renders pages like 
 
 ## Features
 
-### 🖼️ Media scanner
+### Media scanner
 - **Finds images, GIFs and videos** in HTML, JSON, lazy-loaded galleries, `<iframe>` players and network traffic
 - **JavaScript rendering** with headless Chrome, auto-scroll and "load more" handling
 - **Crawls sub-pages** to any depth, with smart de-duplication of URLs
@@ -34,23 +34,23 @@ Most download tools stop at what's in the page source. Reuse renders pages like 
 - **List and tile view** with thumbnails (video stills via ffmpeg), resolution & size filters
 - **URL history** — see which pages you scanned and what you downloaded from them
 
-### ⬇️ Downloader
+### Downloader
 - **Segmented downloads** — large files load over several connections (3× faster on per-connection throttled servers)
 - **Smallest files first**, resume after interruption, cancel single files
 - **HLS/DASH streams** via yt-dlp with parallel fragments
 - **Duplicate detection** by content hash — the same file is never stored twice
 
-### 🧭 Built-in browser
+### Built-in browser
 - Chromium-based browser with tabs, history, downloads and per-site proxy routing
 - Ad & tracker blocker, userscript support
 - Send any page to the scanner with one click
 
-### 📇 Lead research
+### Lead research
 - Find businesses by industry and location (CH, DE, AT presets, OpenStreetMap, optional Google Places)
 - Enriches results from company websites (email, phone, socials) and scores them
 - Search history with "only new companies"
 
-### 🔌 More
+### More
 - **MCP server** — let Claude Code and other MCP clients use the app's browser and scanner
 - **Proxy pool** with rotation and health checks
 - Dark and light theme
