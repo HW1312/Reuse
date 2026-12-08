@@ -1,0 +1,3 @@
+# Nur zum Bauen des Setups nötig — nicht für den Betrieb aus dem Quellordner.
+pyinstaller>=6.10
+Pillow>=10.0        # bündelt die .ico mit allen Symbolgrössen

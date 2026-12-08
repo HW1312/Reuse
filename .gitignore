@@ -1,0 +1,67 @@
+# ---------------------------------------------------------------------------
+# Reuse — was nicht ins Repository gehört
+#
+# Im Quellordner schreibt die App ihre Einstellungen und Zwischenspeicher
+# direkt neben den Code (siehe core/paths.py). Alles davon ist persönlich:
+# Sperrlisten, besuchte Seiten, Verläufe, Proxys, Schlüssel. Es bleibt lokal.
+# ---------------------------------------------------------------------------
+
+# --- Persönliche Daten und Laufzeitdateien ----------------------------------
+config.json
+*.json.part
+*.json.neu
+dubletten.json
+media_cache.json
+media_verlauf.json
+lead_cache.json
+geo_cache.json
+geoip_cache.json
+sammelkorb.json
+browser_data*.json
+suchen/
+analyse/
+profil/
+teile/
+browser/
+*.log
+
+# Heruntergeladene Medien und Testordner
+images/
+videos/
+gifs/
+scraped_content/
+*.teil
+*.abschnitte
+
+# --- Externe Programme (holt die App bei Bedarf selbst) ---------------------
+helfer/
+
+# --- Build ------------------------------------------------------------------
+build/
+dist/
+installer/Output/
+*.spec.bak
+
+# --- Python -----------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# --- Lokale Sicherungen -----------------------------------------------------
+_sicherung_*/
+
+# --- Website: eigenes Projekt -----------------------------------------------
+website/
+
+# --- Editor, System, Geheimnisse --------------------------------------------
+.env
+.env.*
+.vscode/
+.idea/
+.claude/
+Thumbs.db
+desktop.ini
+.DS_Store

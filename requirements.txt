@@ -1,0 +1,14 @@
+PySide6==6.11.1
+requests>=2.32
+beautifulsoup4>=4.12
+# HTML-Parser für BeautifulSoup. Nicht nur schneller als der eingebaute
+# `html.parser`, sondern in C geschrieben — er gibt beim Parsen den GIL frei
+# und lässt damit die Oberfläche weiterlaufen, während Seiten ausgewertet
+# werden. Siehe core/suppe.py. Fehlt er, läuft alles weiter, nur ruckelig.
+lxml>=5.0
+Pillow>=10.0
+selenium>=4.20
+PySocks>=1.7.1
+# HTTP-Abrufe mit dem Verbindungs-Fingerabdruck eines echten Chrome (TLS,
+# HTTP/2). Optional: fehlt es, lädt der Scanner wie bisher über requests.
+curl_cffi>=0.17
