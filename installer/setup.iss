@@ -4,7 +4,7 @@
 ; (oder einfach installer\build.ps1 laufen lassen — das macht beides)
 
 #define AppName        "Reuse"
-#define AppVersion     "1.0.0"
+#define AppVersion     "1.1.0"
 #define AppPublisher   "Reuse"
 #define AppExe         "Reuse.exe"
 
